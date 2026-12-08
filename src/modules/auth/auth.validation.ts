@@ -16,6 +16,7 @@ export const registerSchema = z.object({
     name: z.string().min(1, "Name is required"),
     email: z.string().email("Invalid email address"),
     password: strongPassword,
+    role: z.enum(["CANDIDATE", "COMPANY"]).optional(),
   }),
 });
 
@@ -31,7 +32,6 @@ export const refreshTokenSchema = z.object({
     refreshToken: z.string().min(1, "Refresh token is required"),
   }),
 });
-
 
 export const googleLoginSchema = z.object({
   body: z.object({

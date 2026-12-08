@@ -11,6 +11,7 @@ interface RegisterPayload {
   name: string;
   email: string;
   password: string;
+  role?: "COMPANY" | "CANDIDATE";
 }
 
 interface LoginPayload {
@@ -28,7 +29,7 @@ const registerUser = async (payload: RegisterPayload) => {
   }
 
   const hashedPassword = await bcrypt.hash(payload.password, 12);
-  const role: UserRole = "CANDIDATE";
+  const role: UserRole = payload.role === "COMPANY" ? "COMPANY" : "CANDIDATE";
 
   try {
     const user = await db.orm.public.User.create({
