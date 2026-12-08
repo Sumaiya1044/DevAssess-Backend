@@ -3,8 +3,12 @@ import bcrypt from "bcrypt";
 import { db } from "../src/prisma/db.js";
 
 const seedAdmin = async () => {
-  const email = "admin@devassess.com";
-  const password = "Admin@12345";
+  const email = process.env.ADMIN_EMAIL;
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (!email || !password) {
+    throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD are required");
+  }
 
   const existingAdmin = await db.orm.public.User
     .where({ email })
@@ -25,9 +29,7 @@ const seedAdmin = async () => {
     status: "ACTIVE",
   });
 
-  console.log("Admin created successfully");
-  console.log(`Email: ${email}`);
-  console.log(`Password: ${password}`);
+  console.log(`Admin created successfully: ${email}`);
 };
 
 seedAdmin().catch((error) => {
