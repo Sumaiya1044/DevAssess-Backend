@@ -108,9 +108,25 @@ const startAttempt = async (
       })
       .all();
 
+    const now = Date.now();
+
     const activeAttempt = attempts.find(
-      (attempt) => attempt.status === "IN_PROGRESS",
+      (attempt) =>
+        attempt.status === "IN_PROGRESS" && attempt.expiresAt !== null &&
+        new Date(attempt.expiresAt).getTime() > now,
     );
+
+    const expiredAttempts = attempts.filter(
+      (attempt) =>
+        attempt.status === "IN_PROGRESS" && attempt.expiresAt !== null &&
+        new Date(attempt.expiresAt).getTime() <= now,
+    );
+
+    for (const expiredAttempt of expiredAttempts) {
+      await tx.orm.public.Attempt
+        .where({ id: expiredAttempt.id })
+        .update({ status: "EXPIRED" });
+    }
 
     if (activeAttempt) {
       return activeAttempt;
