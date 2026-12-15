@@ -104,10 +104,7 @@ const getAssessmentProblems = async (assessmentId: number) => {
        p.title,
        p.description,
        p.points,
-       p.options,
-       p."correctAnswer",
-       p.solution,
-       p."testCases"
+       p.options
      FROM "assessmentProblem" ap
      INNER JOIN problem p
        ON p.id = ap."problemId"
