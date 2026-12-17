@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 import auth from "../middleware/auth.js";
 import authorize from "../middleware/authorize.js";
@@ -28,6 +29,13 @@ router.get(
   auth,
   authorize("CANDIDATE"),
   AttemptControllers.getMyResults,
+);
+
+router.get(
+  "/assessment/:assessmentId/results",
+  auth,
+  authorize("COMPANY"),
+  AttemptControllers.getCompanyAssessmentResults,
 );
 
 router.get(

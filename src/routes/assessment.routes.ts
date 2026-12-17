@@ -38,6 +38,13 @@ router.get(
 );
 
 router.get(
+  "/my-assessments",
+  auth,
+  authorize("COMPANY"),
+  AssessmentControllers.getMyAssessments,
+);
+
+router.get(
   "/:id",
   validateRequest(AssessmentValidations.assessmentIdSchema),
   AssessmentControllers.getSingleAssessment,

@@ -1,3 +1,4 @@
+
 import { Response } from "express";
 import catchAsync from "../../utils/catchAsync.js";
 import { AuthenticatedRequest } from "../../middleware/auth.js";
@@ -51,6 +52,22 @@ const getMyResults = catchAsync(
   },
 );
 
+const getCompanyAssessmentResults = catchAsync(
+  async (req: AuthenticatedRequest, res: Response) => {
+    const result = await AttemptServices.getCompanyAssessmentResults(
+      Number(req.params.assessmentId),
+      req.user!.id,
+    );
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Company assessment results retrieved successfully",
+      data: result,
+    });
+  },
+);
+
 const submitAttempt = catchAsync(
   async (req: AuthenticatedRequest, res: Response) => {
     const result = await AttemptServices.submitAttempt(
@@ -71,5 +88,6 @@ export const AttemptControllers = {
   startAttempt,
   getMyAttempt,
   getMyResults,
+  getCompanyAssessmentResults,
   submitAttempt,
 };

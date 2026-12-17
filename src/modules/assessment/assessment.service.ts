@@ -305,10 +305,30 @@ const publishAssessment = async (
 
   return publishedAssessment;
 };
+const getMyAssessments = async (userId: number) => {
+  const company = await db.orm.public.Company
+    .where({ ownerId: userId })
+    .first();
+
+  if (!company || company.deletedAt) {
+    throw new AppError(404, "Company not found");
+  }
+
+  const assessments = await db.orm.public.Assessment
+    .where({
+      companyId: company.id,
+      deletedAt: null,
+    })
+    .orderBy((assessment) => assessment.createdAt.desc())
+    .all();
+
+  return assessments;
+};
 
 export const AssessmentServices = {
   createAssessment,
   getAllAssessments,
+  getMyAssessments,
   getSingleAssessment,
   updateAssessment,
   deleteAssessment,

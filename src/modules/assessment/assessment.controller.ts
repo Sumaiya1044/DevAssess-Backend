@@ -35,6 +35,22 @@ const getAllAssessments = async (
   });
 };
 
+const getMyAssessments = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const result = await AssessmentServices.getMyAssessments(
+    req.user!.id,
+  );
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "My assessments retrieved successfully",
+    data: result,
+  });
+};
+
 const getSingleAssessment = async (
   req: Request,
   res: Response,
@@ -109,6 +125,7 @@ const deleteAssessment = async (
 export const AssessmentControllers = {
   createAssessment,
   getAllAssessments,
+  getMyAssessments,
   getSingleAssessment,
   updateAssessment,
   publishAssessment,

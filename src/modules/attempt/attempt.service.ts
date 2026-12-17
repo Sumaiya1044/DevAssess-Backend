@@ -410,9 +410,87 @@ const submitAttempt = async (
   });
 };
 
+
+const getCompanyAssessmentResults = async (
+  assessmentId: number,
+  userId: number,
+) => {
+  const company = await db.orm.public.Company
+    .where({ ownerId: userId })
+    .first();
+
+  if (!company || company.deletedAt) {
+    throw new AppError(404, "Company not found");
+  }
+
+  const assessment = await db.orm.public.Assessment
+    .where({ id: assessmentId })
+    .first();
+
+  if (!assessment || assessment.deletedAt) {
+    throw new AppError(404, "Assessment not found");
+  }
+
+  if (assessment.companyId !== company.id) {
+    throw new AppError(
+      403,
+      "You can only view results for your own assessments",
+    );
+  }
+
+  const attempts = await db.orm.public.Attempt
+    .where({ assessmentId })
+    .all();
+
+  const results = [];
+
+  for (const attempt of attempts) {
+    if (attempt.status !== "SUBMITTED") {
+      continue;
+    }
+
+    const result = await db.orm.public.Result
+      .where({ attemptId: attempt.id })
+      .first();
+
+    if (!result) {
+      continue;
+    }
+
+    const candidate = await db.orm.public.User
+      .where({ id: attempt.candidateId })
+      .first();
+
+    results.push({
+      attemptId: attempt.id,
+      attemptNumber: attempt.attemptNumber,
+      status: attempt.status,
+      submittedAt: attempt.submittedAt,
+      candidate: candidate
+        ? {
+            id: candidate.id,
+            name: candidate.name,
+            email: candidate.email,
+          }
+        : null,
+      result,
+    });
+  }
+
+  return {
+    assessment: {
+      id: assessment.id,
+      title: assessment.title,
+      passingScore: assessment.passingScore,
+    },
+    results,
+  };
+};
+
 export const AttemptServices = {
   startAttempt,
   getMyAttempt,
   getMyResults,
+  getCompanyAssessmentResults,
   submitAttempt,
 };
