@@ -8,20 +8,21 @@ interface StartAttemptPayload {
 const normalizeAnswer = (value: unknown) => {
   if (value === null || value === undefined) return "";
 
+  let answer: string;
+
   if (typeof value === "string") {
     const trimmed = value.trim();
     try {
       const parsed = JSON.parse(trimmed);
-      if (typeof parsed === "string") {
-        return parsed.trim().toLowerCase();
-      }
+      answer = typeof parsed === "string" ? parsed.trim() : trimmed;
     } catch {
-      // Keep ordinary text answers unchanged.
+      answer = trimmed;
     }
-    return trimmed.toLowerCase();
+  } else {
+    answer = JSON.stringify(value).trim();
   }
 
-  return JSON.stringify(value).trim().toLowerCase();
+  return answer.toLowerCase().replace(/^[a-d]\s*[.)-]\s*/, "").trim();
 };
 
 const startAttempt = async (
