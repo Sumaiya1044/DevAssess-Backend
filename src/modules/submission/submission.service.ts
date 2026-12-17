@@ -123,7 +123,18 @@ const getMySubmission = async (
   return submission;
 };
 
+
+
+const getMySubmissions = async (candidateId: number) => {
+  const submissions = await db.orm.public.Submission
+    .where({ candidateId })
+    .all();
+
+  return submissions;
+};
+
 export const SubmissionServices = {
   createSubmission,
   getMySubmission,
+  getMySubmissions,
 };

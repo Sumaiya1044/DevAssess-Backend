@@ -36,7 +36,25 @@ const getMySubmission = catchAsync(
   },
 );
 
+
+
+const getMySubmissions = catchAsync(
+  async (req: AuthenticatedRequest, res: Response) => {
+    const result = await SubmissionServices.getMySubmissions(
+      req.user!.id,
+    );
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "My submissions retrieved successfully",
+      data: result,
+    });
+  },
+);
+
 export const SubmissionControllers = {
   createSubmission,
   getMySubmission,
+  getMySubmissions,
 };

@@ -16,6 +16,13 @@ router.post(
 );
 
 router.get(
+  "/my-submissions",
+  auth,
+  authorize("CANDIDATE"),
+  SubmissionControllers.getMySubmissions,
+);
+
+router.get(
   "/:id",
   auth,
   authorize("CANDIDATE"),
