@@ -36,6 +36,21 @@ const getMyAttempt = catchAsync(
   },
 );
 
+const getMyResults = catchAsync(
+  async (req: AuthenticatedRequest, res: Response) => {
+    const result = await AttemptServices.getMyResults(
+      req.user!.id,
+    );
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "My results retrieved successfully",
+      data: result,
+    });
+  },
+);
+
 const submitAttempt = catchAsync(
   async (req: AuthenticatedRequest, res: Response) => {
     const result = await AttemptServices.submitAttempt(
@@ -55,5 +70,6 @@ const submitAttempt = catchAsync(
 export const AttemptControllers = {
   startAttempt,
   getMyAttempt,
+  getMyResults,
   submitAttempt,
 };

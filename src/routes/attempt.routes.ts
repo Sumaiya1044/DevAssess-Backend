@@ -24,6 +24,13 @@ router.post(
 );
 
 router.get(
+  "/my-results",
+  auth,
+  authorize("CANDIDATE"),
+  AttemptControllers.getMyResults,
+);
+
+router.get(
   "/:id",
   auth,
   authorize("CANDIDATE"),

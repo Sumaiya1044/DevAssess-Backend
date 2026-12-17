@@ -6,18 +6,26 @@ interface StartAttemptPayload {
 }
 
 const normalizeAnswer = (value: unknown) => {
-  if (value === null || value === undefined) {
-    return "";
-  }
+  if (value === null || value === undefined) return "";
 
   if (typeof value === "string") {
-    return value.trim().toLowerCase();
+    const trimmed = value.trim();
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (typeof parsed === "string") {
+        return parsed.trim().toLowerCase();
+      }
+    } catch {
+      // Keep ordinary text answers unchanged.
+    }
+    return trimmed.toLowerCase();
   }
 
   return JSON.stringify(value).trim().toLowerCase();
 };
 
 const startAttempt = async (
+
   payload: StartAttemptPayload,
   candidateId: number,
 ) => {
@@ -185,6 +193,40 @@ const getMyAttempt = async (
   }
 
   return attempt;
+};
+
+const getMyResults = async (candidateId: number) => {
+  const attempts = await db.orm.public.Attempt
+    .where({ candidateId })
+    .all();
+
+  const results = [];
+
+  for (const attempt of attempts) {
+    if (attempt.status !== "SUBMITTED") {
+      continue;
+    }
+
+    const result = await db.orm.public.Result
+      .where({ attemptId: attempt.id })
+      .first();
+
+    if (!result) {
+      continue;
+    }
+
+    results.push({
+      attemptId: attempt.id,
+      assessmentId: attempt.assessmentId,
+      attemptNumber: attempt.attemptNumber,
+      status: attempt.status,
+      submittedAt: attempt.submittedAt,
+      score: attempt.score,
+      result,
+    });
+  }
+
+  return results;
 };
 
 const submitAttempt = async (
@@ -370,5 +412,6 @@ const submitAttempt = async (
 export const AttemptServices = {
   startAttempt,
   getMyAttempt,
+  getMyResults,
   submitAttempt,
 };
