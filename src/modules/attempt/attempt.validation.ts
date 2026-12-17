@@ -12,7 +12,18 @@ const attemptIdSchema = z.object({
   }),
 });
 
+const evaluateSubmissionSchema = z.object({
+  params: z.object({
+    submissionId: z.coerce.number().int().positive(),
+  }),
+  body: z.object({
+    score: z.number().min(0),
+    feedback: z.string().optional(),
+  }),
+});
+
 export const AttemptValidations = {
   startAttemptSchema,
   attemptIdSchema,
+  evaluateSubmissionSchema,
 };

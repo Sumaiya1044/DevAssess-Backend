@@ -68,6 +68,23 @@ const getCompanyAssessmentResults = catchAsync(
   },
 );
 
+const evaluateSubmission = catchAsync(
+  async (req: AuthenticatedRequest, res: Response) => {
+    const result = await AttemptServices.evaluateSubmission(
+      Number(req.params.submissionId),
+      req.body,
+      req.user!.id,
+    );
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Written answer evaluated successfully",
+      data: result,
+    });
+  },
+);
+
 const submitAttempt = catchAsync(
   async (req: AuthenticatedRequest, res: Response) => {
     const result = await AttemptServices.submitAttempt(
@@ -85,6 +102,7 @@ const submitAttempt = catchAsync(
 );
 
 export const AttemptControllers = {
+  evaluateSubmission,
   startAttempt,
   getMyAttempt,
   getMyResults,

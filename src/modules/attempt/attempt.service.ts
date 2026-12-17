@@ -487,7 +487,160 @@ const getCompanyAssessmentResults = async (
   };
 };
 
+const evaluateSubmission = async (
+  submissionId: number,
+  payload: { score: number; feedback?: string },
+  userId: number,
+) => {
+  const submission = await db.orm.public.Submission
+    .where({ id: submissionId })
+    .first();
+
+  if (!submission) throw new AppError(404, "Submission not found");
+
+  const attempt = await db.orm.public.Attempt
+    .where({ id: submission.attemptId })
+    .first();
+
+  if (!attempt || attempt.status !== "SUBMITTED") {
+    throw new AppError(400, "Only submitted attempts can be evaluated");
+  }
+
+  const assessment = await db.orm.public.Assessment
+    .where({ id: attempt.assessmentId })
+    .first();
+
+  if (!assessment || assessment.deletedAt) {
+    throw new AppError(404, "Assessment not found");
+  }
+
+  const company = await db.orm.public.Company
+    .where({ ownerId: userId })
+    .first();
+
+  if (!company || company.deletedAt || assessment.companyId !== company.id) {
+    throw new AppError(403, "You can only evaluate your own assessment submissions");
+  }
+
+  const assessmentQuestion = await db.orm.public.AssessmentQuestion
+    .where({ id: submission.assessmentQuestionId })
+    .first();
+
+  if (!assessmentQuestion || assessmentQuestion.assessmentId !== assessment.id) {
+    throw new AppError(404, "Assessment question not found");
+  }
+
+  const question = await db.orm.public.Question
+    .where({ id: assessmentQuestion.questionId })
+    .first();
+
+  if (!question || question.deletedAt) {
+    throw new AppError(404, "Question not found");
+  }
+
+  if (question.type !== "WRITTEN") {
+    throw new AppError(400, "Only written answers can be evaluated manually");
+  }
+
+  const marks = assessmentQuestion.marksOverride ?? question.marks;
+
+  if (payload.score > marks) {
+    throw new AppError(400, "Score cannot exceed maximum marks");
+  }
+
+  const evaluatedAt = new Date().toISOString();
+
+  return db.transaction(async (tx) => {
+    await tx.orm.public.Submission
+      .where({ id: submissionId })
+      .update({
+        score: payload.score,
+        feedback: payload.feedback ?? "",
+        status: "EVALUATED",
+        evaluatedAt,
+        updatedAt: evaluatedAt,
+      });
+
+    const assessmentQuestions = await tx.orm.public.AssessmentQuestion
+      .where({ assessmentId: assessment.id })
+      .all();
+
+    const submissions = await tx.orm.public.Submission
+      .where({ attemptId: attempt.id })
+      .all();
+
+    let totalScore = 0;
+    let maxScore = 0;
+    let hasPendingEvaluation = false;
+
+    for (const item of assessmentQuestions) {
+      const itemQuestion = await tx.orm.public.Question
+        .where({ id: item.questionId })
+        .first();
+
+      if (!itemQuestion || itemQuestion.deletedAt) continue;
+
+      maxScore += item.marksOverride ?? itemQuestion.marks;
+
+      const itemSubmission = submissions.find(
+        (entry) => entry.assessmentQuestionId === item.id,
+      );
+
+      if (!itemSubmission) continue;
+
+      if (itemSubmission.status === "PENDING") {
+        if (itemQuestion.type === "WRITTEN") hasPendingEvaluation = true;
+        continue;
+      }
+
+      if (itemSubmission.score !== null && itemSubmission.score !== undefined) {
+        totalScore += itemSubmission.score;
+      }
+    }
+
+    const percentage = maxScore > 0 ? (totalScore / maxScore) * 100 : 0;
+    const passed = !hasPendingEvaluation && percentage >= (assessment.passingScore ?? 0);
+
+    await tx.orm.public.Attempt
+      .where({ id: attempt.id })
+      .update({ score: totalScore });
+
+    const existingResult = await tx.orm.public.Result
+      .where({ attemptId: attempt.id })
+      .first();
+
+    if (existingResult) {
+      await tx.orm.public.Result
+        .where({ attemptId: attempt.id })
+        .update({ totalScore, maxScore, percentage, passed, updatedAt: evaluatedAt });
+    } else {
+      await tx.orm.public.Result.create({
+        attemptId: attempt.id,
+        totalScore,
+        maxScore,
+        percentage,
+        passed,
+        updatedAt: evaluatedAt,
+      });
+    }
+
+    return {
+      submissionId,
+      score: payload.score,
+      maxMarks: marks,
+      feedback: payload.feedback ?? "",
+      status: "EVALUATED",
+      totalScore,
+      maxScore,
+      percentage,
+      passed,
+      evaluationPending: hasPendingEvaluation,
+    };
+  });
+};
+
 export const AttemptServices = {
+  evaluateSubmission,
   startAttempt,
   getMyAttempt,
   getMyResults,

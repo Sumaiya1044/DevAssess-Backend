@@ -38,6 +38,14 @@ router.get(
   AttemptControllers.getCompanyAssessmentResults,
 );
 
+router.patch(
+  "/submissions/:submissionId/evaluate",
+  auth,
+  authorize("COMPANY"),
+  validateRequest(AttemptValidations.evaluateSubmissionSchema),
+  AttemptControllers.evaluateSubmission,
+);
+
 router.get(
   "/:id",
   auth,
