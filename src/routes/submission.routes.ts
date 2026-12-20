@@ -4,8 +4,17 @@ import authorize from "../middleware/authorize.js";
 import validateRequest from "../middleware/validateRequest.js";
 import { SubmissionControllers } from "../modules/submission/submission.controller.js";
 import { SubmissionValidations } from "../modules/submission/submission.validation.js";
+import { RunCodeControllers } from "../modules/submission/runCode.controller.js";
 
 const router = Router();
+
+router.post(
+  "/run",
+  auth,
+  authorize("CANDIDATE"),
+  validateRequest(SubmissionValidations.runCodeSchema),
+  RunCodeControllers.runCode,
+);
 
 router.post(
   "/",

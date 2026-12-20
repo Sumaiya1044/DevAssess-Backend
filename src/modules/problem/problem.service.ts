@@ -110,12 +110,16 @@ const updateProblem = async (
         description: payload.description,
       }),
       ...(payload.marks !== undefined && { marks: payload.marks }),
-      ...(payload.options !== undefined && { options: payload.options }),
+      ...(payload.options !== undefined && {
+        options: JSON.stringify(payload.options),
+      }),
       ...(payload.expectedAnswer !== undefined && {
-        expectedAnswer: payload.expectedAnswer,
+        expectedAnswer: JSON.stringify(payload.expectedAnswer),
       }),
       ...(payload.solution !== undefined && { solution: payload.solution }),
-      ...(payload.testCases !== undefined && { testCases: payload.testCases }),
+      ...(payload.testCases !== undefined && {
+        testCases: JSON.stringify(payload.testCases),
+      }),
     });
 
   if (!updatedProblem) {

@@ -42,9 +42,7 @@ const createSubmission = async (
   ) {
     await db.orm.public.Attempt
       .where({ id: attempt.id })
-      .update({
-        status: "EXPIRED",
-      });
+      .update({ status: "EXPIRED" });
 
     throw new AppError(400, "Attempt time has expired");
   }
@@ -57,20 +55,45 @@ const createSubmission = async (
     .first();
 
   if (!assessmentQuestion) {
-    throw new AppError(
-      404,
-      "Question is not part of this assessment",
-    );
+    throw new AppError(404, "Question is not part of this assessment");
   }
 
-  if (
-    payload.answer === undefined &&
-    payload.code === undefined
-  ) {
-    throw new AppError(
-      400,
-      "Either answer or code is required",
-    );
+  const question = await db.orm.public.Question
+    .where({ id: assessmentQuestion.questionId })
+    .first();
+
+  if (!question) {
+    throw new AppError(404, "Question not found");
+  }
+
+  if (question.type === "CODING") {
+    if (payload.code === undefined || !payload.language?.trim()) {
+      throw new AppError(
+        400,
+        "Code and programming language are required for coding questions",
+      );
+    }
+
+    if (payload.answer !== undefined) {
+      throw new AppError(
+        400,
+        "Coding questions must be submitted using code",
+      );
+    }
+  } else {
+    if (payload.answer === undefined) {
+      throw new AppError(
+        400,
+        "An answer is required for this question",
+      );
+    }
+
+    if (payload.code !== undefined || payload.language !== undefined) {
+      throw new AppError(
+        400,
+        "Code submissions are only allowed for coding questions",
+      );
+    }
   }
 
   const existingSubmission = await db.orm.public.Submission
@@ -99,7 +122,7 @@ const createSubmission = async (
       code: payload.code,
     }),
     ...(payload.language !== undefined && {
-      language: payload.language,
+      language: payload.language.trim(),
     }),
     status: "PENDING",
     updatedAt: new Date().toISOString(),
@@ -122,8 +145,6 @@ const getMySubmission = async (
 
   return submission;
 };
-
-
 
 const getMySubmissions = async (candidateId: number) => {
   const submissions = await db.orm.public.Submission

@@ -1,4 +1,10 @@
 import { z } from "zod";
+const testCaseSchema = z.object({
+  input: z.string().max(10000),
+  expectedOutput: z.string().max(10000),
+});
+
+const testCasesSchema = z.array(testCaseSchema).min(1).max(50);
 
 const createProblemSchema = z.object({
   body: z.object({
@@ -10,7 +16,7 @@ const createProblemSchema = z.object({
     options: z.any().optional(),
     expectedAnswer: z.any().optional(),
     solution: z.string().max(10000).optional(),
-    testCases: z.any().optional(),
+  testCases: testCasesSchema.optional(),
   }),
 });
 
@@ -27,7 +33,7 @@ const updateProblemSchema = z.object({
       options: z.any().optional(),
       expectedAnswer: z.any().optional(),
       solution: z.string().max(10000).optional(),
-      testCases: z.any().optional(),
+     testCases: testCasesSchema.optional(),
     })
     .refine((data) => Object.keys(data).length > 0, {
       message: "At least one field is required for update",

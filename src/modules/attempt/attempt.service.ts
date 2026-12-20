@@ -1,5 +1,6 @@
 import { db } from "../../prisma/db.js";
 import AppError from "../../utils/AppError.js";
+import { CodingEvaluationServices } from "../submission/codingEvaluation.service.js";
 
 interface StartAttemptPayload {
   assessmentId: number;
@@ -196,6 +197,7 @@ const getMyAttempt = async (
   return attempt;
 };
 
+
 const getMyResults = async (candidateId: number) => {
   const attempts = await db.orm.public.Attempt
     .where({ candidateId })
@@ -216,6 +218,35 @@ const getMyResults = async (candidateId: number) => {
       continue;
     }
 
+    // Added: Get written evaluation feedback
+    const submissions = await db.orm.public.Submission
+      .where({ attemptId: attempt.id })
+      .all();
+
+    const writtenSubmissions = [];
+
+    for (const submission of submissions) {
+      const assessmentQuestion = await db.orm.public.AssessmentQuestion
+        .where({ id: submission.assessmentQuestionId })
+        .first();
+
+      if (!assessmentQuestion) continue;
+
+      const question = await db.orm.public.Question
+        .where({ id: assessmentQuestion.questionId })
+        .first();
+
+      if (!question || question.type !== "WRITTEN") continue;
+
+      writtenSubmissions.push({
+        questionId: question.id,
+        title: question.title,
+        score: submission.score,
+        feedback: submission.feedback,
+        status: submission.status,
+      });
+    }
+
     results.push({
       attemptId: attempt.id,
       assessmentId: attempt.assessmentId,
@@ -224,6 +255,7 @@ const getMyResults = async (candidateId: number) => {
       submittedAt: attempt.submittedAt,
       score: attempt.score,
       result,
+      writtenSubmissions,
     });
   }
 
@@ -334,6 +366,21 @@ const submitAttempt = async (
       });
 
       totalScore += score;
+    } else if (question.type === "CODING") {
+      const evaluation = await CodingEvaluationServices.evaluateCodingSubmission(
+        submission.code,
+        submission.language,
+        question.testCases,
+        marks,
+      );
+
+      evaluatedSubmissions.push({
+        id: submission.id,
+        score: evaluation.score,
+        feedback: evaluation.feedback,
+      });
+
+      totalScore += evaluation.score;
     } else {
       hasPendingEvaluation = true;
     }
@@ -461,11 +508,44 @@ const getCompanyAssessmentResults = async (
       .where({ id: attempt.candidateId })
       .first();
 
+    const submissions = await db.orm.public.Submission
+      .where({ attemptId: attempt.id })
+      .all();
+
+    const writtenSubmissions = [];
+
+    for (const submission of submissions) {
+      const assessmentQuestion = await db.orm.public.AssessmentQuestion
+        .where({ id: submission.assessmentQuestionId })
+        .first();
+
+      if (!assessmentQuestion) continue;
+
+      const question = await db.orm.public.Question
+        .where({ id: assessmentQuestion.questionId })
+        .first();
+
+      if (!question || question.type !== "WRITTEN") continue;
+
+      writtenSubmissions.push({
+        submissionId: submission.id,
+        assessmentQuestionId: assessmentQuestion.id,
+        title: question.title,
+        description: question.description,
+        answer: submission.answer,
+        score: submission.score,
+        maxMarks: assessmentQuestion.marksOverride ?? question.marks,
+        feedback: submission.feedback,
+        status: submission.status,
+      });
+    }
+
     results.push({
       attemptId: attempt.id,
       attemptNumber: attempt.attemptNumber,
       status: attempt.status,
       submittedAt: attempt.submittedAt,
+      writtenSubmissions,
       candidate: candidate
         ? {
             id: candidate.id,
