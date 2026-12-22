@@ -35,7 +35,24 @@ const getAssessmentProblems = catchAsync(
   },
 );
 
+const getCandidateAssessmentProblems = catchAsync(
+  async (req: AuthenticatedRequest, res: Response) => {
+    const result = await AssessmentProblemServices.getCandidateAssessmentProblems(
+      Number(req.params.id),
+      req.user!.id,
+    );
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Candidate assessment problems retrieved successfully",
+      data: result,
+    });
+  },
+);
+
 export const AssessmentProblemControllers = {
   addProblemToAssessment,
   getAssessmentProblems,
+  getCandidateAssessmentProblems,
 };

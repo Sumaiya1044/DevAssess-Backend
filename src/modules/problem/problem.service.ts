@@ -76,6 +76,16 @@ const getSingleProblem = async (problemId: number) => {
   return problem;
 };
 
+const preventPublishedProblemChange = async (problemId: number) => {
+  const assessmentQuestions = await db.orm.public.AssessmentQuestion.where({ questionId: problemId }).all();
+  for (const item of assessmentQuestions) {
+    const assessment = await db.orm.public.Assessment.where({ id: item.assessmentId }).first();
+    if (assessment && assessment.status === "PUBLISHED") {
+      throw new AppError(400, "Questions used in published assessments cannot be changed");
+    }
+  }
+};
+
 const updateProblem = async (
   problemId: number,
   payload: UpdateProblemPayload,
@@ -100,6 +110,8 @@ const updateProblem = async (
       );
     }
   }
+
+  await preventPublishedProblemChange(problemId);
 
   const updatedProblem = await db.orm.public.Question
     .where({ id: problemId })
@@ -152,6 +164,8 @@ const deleteProblem = async (
       );
     }
   }
+
+  await preventPublishedProblemChange(problemId);
 
   const deletedProblem = await db.orm.public.Question
     .where({ id: problemId })

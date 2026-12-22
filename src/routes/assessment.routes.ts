@@ -19,8 +19,18 @@ router.post(
 
 router.get(
   "/:id/problems",
+  auth,
+  authorize("ADMIN", "COMPANY"),
   validateRequest(AssessmentValidations.assessmentIdSchema),
   AssessmentProblemControllers.getAssessmentProblems,
+);
+
+router.get(
+  "/:id/candidate-problems",
+  auth,
+  authorize("CANDIDATE"),
+  validateRequest(AssessmentValidations.assessmentIdSchema),
+  AssessmentProblemControllers.getCandidateAssessmentProblems,
 );
 
 router.post(
