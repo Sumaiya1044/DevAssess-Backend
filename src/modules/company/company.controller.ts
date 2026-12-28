@@ -70,10 +70,23 @@ const deleteCompany = async (
     data: {},
   });
 };
+const getAllCompaniesForAdmin = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const result = await CompanyServices.getAllCompaniesForAdmin();
 
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "Companies retrieved successfully",
+    data: result,
+  });
+};
 export const CompanyControllers = {
   createCompany,
   getCompanyById,
   updateCompany,
   deleteCompany,
+  getAllCompaniesForAdmin,
 };

@@ -171,9 +171,37 @@ const deleteCompany = async (
   return null;
 };
 
+const getAllCompaniesForAdmin = async () => {
+  const companies = await db.orm.public.Company
+    .where({ deletedAt: null })
+    .all();
+
+  const users = await db.orm.public.User
+    .where({ deletedAt: null })
+    .all();
+
+  return companies.map((company) => {
+    const owner = users.find(
+      (user) => user.id === company.ownerId,
+    );
+
+    return {
+      ...company,
+      owner: owner
+        ? {
+            id: owner.id,
+            name: owner.name,
+            email: owner.email,
+          }
+        : null,
+    };
+  });
+};
+
 export const CompanyServices = {
   createCompany,
   getCompanyById,
   updateCompany,
   deleteCompany,
+  getAllCompaniesForAdmin,
 };

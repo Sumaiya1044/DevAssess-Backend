@@ -6,7 +6,12 @@ import { CompanyControllers } from "../modules/company/company.controller.js";
 import { CompanyValidations } from "../modules/company/company.validation.js";
 
 const router = Router();
-
+router.get(
+  "/admin",
+  auth,
+  authorize("ADMIN"),
+  CompanyControllers.getAllCompaniesForAdmin,
+);
 router.get(
   "/:id",
   auth,
