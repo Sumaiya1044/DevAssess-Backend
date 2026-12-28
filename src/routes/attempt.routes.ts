@@ -32,6 +32,13 @@ router.get(
 );
 
 router.get(
+  "/assessment/:assessmentId/cheating-activities",
+  auth,
+  authorize("COMPANY"),
+  AttemptControllers.getCompanyCheatingActivities,
+);
+
+router.get(
   "/assessment/:assessmentId/results",
   auth,
   authorize("COMPANY"),
@@ -53,6 +60,14 @@ router.get(
   AttemptControllers.getAdminReports,
 );
 
+
+router.post(
+  "/:id/cheating-activity",
+  auth,
+  authorize("CANDIDATE"),
+  validateRequest(AttemptValidations.cheatingActivitySchema),
+  AttemptControllers.recordCheatingActivity,
+);
 
 router.get(
   "/:id",

@@ -198,6 +198,38 @@ const getMyAttempt = async (
 };
 
 
+const recordCheatingActivity = async (
+  attemptId: number,
+  candidateId: number,
+  ipAddress: string | null,
+  userAgent: string | null,
+) => {
+  const attempt = await getMyAttempt(attemptId, candidateId);
+
+  if (attempt.status !== "IN_PROGRESS") {
+    throw new AppError(
+      400,
+      "Cheating activity can only be recorded for an active attempt",
+    );
+  }
+
+  const activity = await db.orm.public.AuditLog.create({
+    actorId: candidateId,
+    action: "TAB_SWITCH",
+    entityType: "Attempt",
+    entityId: String(attemptId),
+    metadata: {
+      activity: "Candidate switched browser tab",
+      attemptId,
+      assessmentId: attempt.assessmentId,
+    },
+    ipAddress,
+    userAgent,
+  });
+
+  return activity;
+};
+
 const getMyResults = async (candidateId: number) => {
   const attempts = await db.orm.public.Attempt
     .where({ candidateId })
@@ -717,6 +749,54 @@ const evaluateSubmission = async (
 };
 
 
+const getCompanyCheatingActivities = async (
+  assessmentId: number,
+  userId: number,
+) => {
+  const company = await db.orm.public.Company
+    .where({ ownerId: userId })
+    .first();
+
+  if (!company || company.deletedAt) {
+    throw new AppError(404, "Company not found");
+  }
+
+  const assessment = await db.orm.public.Assessment
+    .where({ id: assessmentId })
+    .first();
+
+  if (!assessment || assessment.deletedAt) {
+    throw new AppError(404, "Assessment not found");
+  }
+
+  if (assessment.companyId !== company.id) {
+    throw new AppError(
+      403,
+      "You can only view activities for your own assessments",
+    );
+  }
+
+  const attempts = await db.orm.public.Attempt
+    .where({ assessmentId })
+    .all();
+
+  const attemptIds = new Set(attempts.map((attempt) => attempt.id));
+
+  const logs = await db.orm.public.AuditLog
+    .where({ action: "TAB_SWITCH", entityType: "Attempt" })
+    .all();
+
+  return logs
+    .filter(
+      (log) => log.entityId && attemptIds.has(Number(log.entityId)),
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() -
+        new Date(a.createdAt).getTime(),
+    );
+};
+
 const getAdminReports = async () => {
   const [assessments, attempts, results] = await Promise.all([
     db.orm.public.Assessment.all(),
@@ -824,8 +904,10 @@ export const AttemptServices = {
   evaluateSubmission,
   startAttempt,
   getMyAttempt,
+  recordCheatingActivity,
   getMyResults,
   getCompanyAssessmentResults,
   submitAttempt,
+  getCompanyCheatingActivities,
   getAdminReports,
 };

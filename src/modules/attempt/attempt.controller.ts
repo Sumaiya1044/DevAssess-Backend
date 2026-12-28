@@ -115,12 +115,48 @@ const submitAttempt = catchAsync(
   },
 );
 
+const recordCheatingActivity = catchAsync(
+  async (req: AuthenticatedRequest, res: Response) => {
+    const result = await AttemptServices.recordCheatingActivity(
+      Number(req.params.id),
+      req.user!.id,
+      req.ip ?? null,
+      req.get("user-agent") ?? null,
+    );
+
+    sendResponse(res, {
+      statusCode: 201,
+      success: true,
+      message: "Cheating activity recorded successfully",
+      data: result,
+    });
+  },
+);
+
+const getCompanyCheatingActivities = catchAsync(
+  async (req: AuthenticatedRequest, res: Response) => {
+    const result = await AttemptServices.getCompanyCheatingActivities(
+      Number(req.params.assessmentId),
+      req.user!.id,
+    );
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Cheating activities retrieved successfully",
+      data: result,
+    });
+  },
+);
+
 export const AttemptControllers = {
   evaluateSubmission,
   startAttempt,
   getMyAttempt,
+  recordCheatingActivity,
   getMyResults,
   getCompanyAssessmentResults,
+  getCompanyCheatingActivities,
   submitAttempt,
   getAdminReports,
 };

@@ -22,8 +22,18 @@ const evaluateSubmissionSchema = z.object({
   }),
 });
 
+const cheatingActivitySchema = z.object({
+  params: z.object({
+    id: z.coerce.number().int().positive(),
+  }),
+  body: z.object({
+    action: z.literal("TAB_SWITCH"),
+  }),
+});
+
 export const AttemptValidations = {
   startAttemptSchema,
   attemptIdSchema,
   evaluateSubmissionSchema,
+  cheatingActivitySchema,
 };
