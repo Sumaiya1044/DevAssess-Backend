@@ -47,6 +47,14 @@ router.patch(
 );
 
 router.get(
+  "/admin/reports",
+  auth,
+  authorize("ADMIN"),
+  AttemptControllers.getAdminReports,
+);
+
+
+router.get(
   "/:id",
   auth,
   authorize("CANDIDATE"),

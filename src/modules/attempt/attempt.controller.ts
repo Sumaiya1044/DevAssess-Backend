@@ -52,6 +52,20 @@ const getMyResults = catchAsync(
   },
 );
 
+const getAdminReports = catchAsync(
+  async (_req: AuthenticatedRequest, res: Response) => {
+    const result = await AttemptServices.getAdminReports();
+
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "Admin reports retrieved successfully",
+      data: result,
+    });
+  },
+);
+
+
 const getCompanyAssessmentResults = catchAsync(
   async (req: AuthenticatedRequest, res: Response) => {
     const result = await AttemptServices.getCompanyAssessmentResults(
@@ -108,4 +122,5 @@ export const AttemptControllers = {
   getMyResults,
   getCompanyAssessmentResults,
   submitAttempt,
+  getAdminReports,
 };

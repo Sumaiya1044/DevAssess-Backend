@@ -719,6 +719,110 @@ const evaluateSubmission = async (
   });
 };
 
+
+const getAdminReports = async () => {
+  const [assessments, attempts, results] = await Promise.all([
+    db.orm.public.Assessment.all(),
+    db.orm.public.Attempt.all(),
+    db.orm.public.Result.all(),
+  ]);
+
+  const activeAssessments = assessments.filter(
+    (assessment) => !assessment.deletedAt,
+  );
+
+  const assessmentIds = new Set(
+    activeAssessments.map((assessment) => assessment.id),
+  );
+
+  const activeAttempts = attempts.filter(
+    (attempt) => assessmentIds.has(attempt.assessmentId),
+  );
+
+  const resultMap = new Map(
+    results.map((result) => [result.attemptId, result]),
+  );
+
+  const submittedAttempts = activeAttempts.filter(
+    (attempt) => attempt.status === "SUBMITTED",
+  );
+
+  const evaluatedResults = submittedAttempts
+    .map((attempt) => resultMap.get(attempt.id))
+    .filter((result) => result !== undefined);
+
+  const passedAttempts = evaluatedResults.filter(
+    (result) => result.passed,
+  ).length;
+
+  const failedAttempts = evaluatedResults.length - passedAttempts;
+
+  const totalEvaluated = evaluatedResults.length;
+
+  const assessmentReports = activeAssessments.map((assessment) => {
+    const assessmentAttempts = activeAttempts.filter(
+      (attempt) => attempt.assessmentId === assessment.id,
+    );
+
+    const assessmentResults = assessmentAttempts
+      .filter((attempt) => attempt.status === "SUBMITTED")
+      .map((attempt) => resultMap.get(attempt.id))
+      .filter((result) => result !== undefined);
+
+    const passed = assessmentResults.filter(
+      (result) => result.passed,
+    ).length;
+
+    return {
+      assessmentId: assessment.id,
+      title: assessment.title,
+      status: assessment.status,
+      totalAttempts: assessmentAttempts.length,
+      submittedAttempts: assessmentAttempts.filter(
+        (attempt) => attempt.status === "SUBMITTED",
+      ).length,
+      passed,
+      failed: assessmentResults.length - passed,
+      passRate:
+        assessmentResults.length > 0
+          ? Number(
+              ((passed / assessmentResults.length) * 100).toFixed(2),
+            )
+          : 0,
+    };
+  });
+
+  return {
+    overview: {
+      totalAssessments: activeAssessments.length,
+      draftAssessments: activeAssessments.filter(
+        (assessment) => assessment.status === "DRAFT",
+      ).length,
+      publishedAssessments: activeAssessments.filter(
+        (assessment) => assessment.status === "PUBLISHED",
+      ).length,
+      totalAttempts: activeAttempts.length,
+      notStartedAttempts: activeAttempts.filter(
+        (attempt) => attempt.status === "NOT_STARTED",
+      ).length,
+      inProgressAttempts: activeAttempts.filter(
+        (attempt) => attempt.status === "IN_PROGRESS",
+      ).length,
+      submittedAttempts: submittedAttempts.length,
+      expiredAttempts: activeAttempts.filter(
+        (attempt) => attempt.status === "EXPIRED",
+      ).length,
+      passedAttempts,
+      failedAttempts,
+      passRate:
+        totalEvaluated > 0
+          ? Number(((passedAttempts / totalEvaluated) * 100).toFixed(2))
+          : 0,
+    },
+    assessmentReports,
+  };
+};
+
 export const AttemptServices = {
   evaluateSubmission,
   startAttempt,
@@ -726,4 +830,5 @@ export const AttemptServices = {
   getMyResults,
   getCompanyAssessmentResults,
   submitAttempt,
+  getAdminReports,
 };
