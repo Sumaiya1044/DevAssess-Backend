@@ -206,19 +206,14 @@ const getMyResults = async (candidateId: number) => {
   const results = [];
 
   for (const attempt of attempts) {
-    if (attempt.status !== "SUBMITTED") {
-      continue;
-    }
-
     const result = await db.orm.public.Result
       .where({ attemptId: attempt.id })
       .first();
 
-    if (!result) {
-      continue;
-    }
+    const assessment = await db.orm.public.Assessment
+      .where({ id: attempt.assessmentId })
+      .first();
 
-    // Added: Get written evaluation feedback
     const submissions = await db.orm.public.Submission
       .where({ attemptId: attempt.id })
       .all();
@@ -250,18 +245,20 @@ const getMyResults = async (candidateId: number) => {
     results.push({
       attemptId: attempt.id,
       assessmentId: attempt.assessmentId,
+      assessmentTitle: assessment?.title ?? "Assessment",
       attemptNumber: attempt.attemptNumber,
       status: attempt.status,
+      startedAt: attempt.startedAt,
+      expiresAt: attempt.expiresAt,
       submittedAt: attempt.submittedAt,
       score: attempt.score,
-      result,
+      result: result ?? null,
       writtenSubmissions,
     });
   }
 
   return results;
 };
-
 const submitAttempt = async (
   attemptId: number,
   candidateId: number,
