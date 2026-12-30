@@ -8,6 +8,12 @@ import { AssessmentProblemControllers } from "../modules/assessment/assessmentPr
 import { AssessmentProblemValidations } from "../modules/assessment/assessmentProblem.validation.js";
 
 const router = Router();
+router.get(
+  "/admin",
+  auth,
+  authorize("ADMIN"),
+  AssessmentControllers.getAllAssessmentsForAdmin,
+);
 
 router.post(
   "/:id/problems",

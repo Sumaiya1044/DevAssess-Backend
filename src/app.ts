@@ -19,6 +19,8 @@ import paymentRoutes from "./modules/payment/payment.route.js";
 
 const app = express();
 
+app.set("trust proxy", 1);
+
 app.use(helmet({ contentSecurityPolicy: { directives: { "script-src": ["'self'", "https://accounts.google.com", "'unsafe-inline'"], "frame-src": ["https://accounts.google.com"], "connect-src": ["'self'", "https://accounts.google.com"] } } }));
 
 app.use(cors());
