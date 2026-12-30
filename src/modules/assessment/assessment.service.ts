@@ -26,29 +26,22 @@ interface UpdateAssessmentPayload {
 }
 
 const ASSESSMENT_CACHE_KEY = "assessments:all";
-
 const createAssessment = async (
   payload: CreateAssessmentPayload,
   createdById: number,
   creatorRole: UserRole,
 ) => {
-  const company = await db.orm.public.Company
-    .where({ id: payload.companyId })
-    .first();
+  const company =
+    creatorRole === "COMPANY"
+      ? await db.orm.public.Company.where({ ownerId: createdById }).first()
+      : await db.orm.public.Company.where({ id: payload.companyId }).first();
 
   if (!company || company.deletedAt) {
     throw new AppError(404, "Company not found");
   }
 
-  if (creatorRole === "COMPANY" && company.ownerId !== createdById) {
-    throw new AppError(
-      403,
-      "You can only create assessments for your own company",
-    );
-  }
-
   const assessment = await db.orm.public.Assessment.create({
-    companyId: payload.companyId,
+    companyId: company.id,
     createdById,
     title: payload.title,
     description: payload.description ?? null,
@@ -58,7 +51,13 @@ const createAssessment = async (
     price: payload.price ?? 0,
   });
 
-  if (redis.isReady) { try { await redis.del(ASSESSMENT_CACHE_KEY); } catch (error) { console.warn("Redis cache invalidation failed."); } }
+  if (redis.isReady) {
+    try {
+      await redis.del(ASSESSMENT_CACHE_KEY);
+    } catch (error) {
+      console.warn("Redis cache invalidation failed.");
+    }
+  }
 
   return assessment;
 };
