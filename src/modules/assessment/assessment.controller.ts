@@ -1,3 +1,4 @@
+
 import { Request, Response } from "express";
 import { AuthenticatedRequest } from "../../middleware/auth.js";
 import sendResponse from "../../utils/sendResponse.js";
@@ -25,12 +26,33 @@ const getAllAssessments = async (
   _req: Request,
   res: Response,
 ) => {
-  const result = await AssessmentServices.getAllAssessments({ page: Number(_req.query.page) || 1, limit: Number(_req.query.limit) || 10, search: _req.query.search as string, status: _req.query.status as string, sort: _req.query.sort as "asc" | "desc" });
+  const result = await AssessmentServices.getAllAssessments({
+    page: Number(_req.query.page) || 1,
+    limit: Number(_req.query.limit) || 10,
+    search: _req.query.search as string,
+    status: "PUBLISHED",
+    sort: _req.query.sort as "asc" | "desc",
+  });
 
   return sendResponse(res, {
     statusCode: 200,
     success: true,
     message: "Assessments retrieved successfully",
+    data: result,
+  });
+};
+
+const getAllAssessmentsForAdmin = async (
+  _req: AuthenticatedRequest,
+  res: Response,
+) => {
+  const result =
+    await AssessmentServices.getAllAssessmentsForAdmin();
+
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "All assessments retrieved successfully",
     data: result,
   });
 };
@@ -55,7 +77,7 @@ const getSingleAssessment = async (
   req: Request,
   res: Response,
 ) => {
-  const result = await AssessmentServices.getSingleAssessment(
+  const result = await AssessmentServices.getPublicSingleAssessment(
     Number(req.params.id),
   );
 
@@ -125,6 +147,7 @@ const deleteAssessment = async (
 export const AssessmentControllers = {
   createAssessment,
   getAllAssessments,
+  getAllAssessmentsForAdmin,
   getMyAssessments,
   getSingleAssessment,
   updateAssessment,

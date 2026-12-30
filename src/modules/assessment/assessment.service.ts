@@ -151,6 +151,18 @@ const getSingleAssessment = async (assessmentId: number) => {
   return assessment;
 };
 
+const getPublicSingleAssessment = async (assessmentId: number) => {
+  const assessment = await db.orm.public.Assessment
+    .where({ id: assessmentId })
+    .first();
+
+  if (!assessment || assessment.deletedAt || assessment.status !== "PUBLISHED") {
+    throw new AppError(404, "Assessment not found");
+  }
+
+  return assessment;
+};
+
 const updateAssessment = async (
   assessmentId: number,
   payload: UpdateAssessmentPayload,
@@ -324,12 +336,40 @@ const getMyAssessments = async (userId: number) => {
 
   return assessments;
 };
+const getAllAssessmentsForAdmin = async () => {
+  const assessments = await db.orm.public.Assessment
+    .where({ deletedAt: null })
+    .orderBy((assessment) => assessment.createdAt.desc())
+    .all();
 
+  const companies = await db.orm.public.Company
+    .where({ deletedAt: null })
+    .all();
+
+  return assessments.map((assessment) => {
+    const company = companies.find(
+      (item) => item.id === assessment.companyId,
+    );
+
+    return {
+      ...assessment,
+      company: company
+        ? {
+            id: company.id,
+            name: company.name,
+            industry: company.industry,
+          }
+        : null,
+    };
+  });
+};
 export const AssessmentServices = {
   createAssessment,
   getAllAssessments,
+  getAllAssessmentsForAdmin,
   getMyAssessments,
   getSingleAssessment,
+  getPublicSingleAssessment,
   updateAssessment,
   deleteAssessment,
   publishAssessment,
