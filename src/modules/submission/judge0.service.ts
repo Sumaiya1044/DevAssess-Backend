@@ -1,3 +1,4 @@
+
 import axios from "axios";
 import AppError from "../../utils/AppError.js";
 
@@ -14,6 +15,9 @@ interface ExecuteCodePayload {
   language: string;
   input: string;
 }
+
+const delay = (ms: number) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 const executeCode = async (payload: ExecuteCodePayload) => {
   if (!JUDGE0_URL) {
@@ -40,7 +44,7 @@ const executeCode = async (payload: ExecuteCodePayload) => {
       {
         params: {
           base64_encoded: false,
-          wait: true,
+          wait: false,
         },
         timeout: 15000,
         headers: {
@@ -50,15 +54,55 @@ const executeCode = async (payload: ExecuteCodePayload) => {
       },
     );
 
-    return {
-      stdout: response.data.stdout ?? null,
-      stderr: response.data.stderr ?? null,
-      compileOutput: response.data.compile_output ?? null,
-      status: response.data.status?.description ?? "Unknown",
-      time: response.data.time ?? null,
-      memory: response.data.memory ?? null,
-    };
+    const token = response.data.token;
+
+    if (!token) {
+      throw new AppError(502, "Judge0 did not return a submission token");
+    }
+
+    let result;
+
+    for (let attempt = 0; attempt < 15; attempt++) {
+      await delay(1000);
+
+      const resultResponse = await axios.get(
+        `${JUDGE0_URL}/submissions/${encodeURIComponent(token)}`,
+        {
+          params: {
+            base64_encoded: false,
+          },
+          timeout: 10000,
+          headers: {
+            Accept: "application/json",
+          },
+        },
+      );
+
+      result = resultResponse.data;
+
+      // Status ID 1 = In Queue
+      // Status ID 2 = Processing
+      if (result.status?.id > 2) {
+        return {
+          stdout: result.stdout ?? null,
+          stderr: result.stderr ?? null,
+          compileOutput: result.compile_output ?? null,
+          status: result.status?.description ?? "Unknown",
+          time: result.time ?? null,
+          memory: result.memory ?? null,
+        };
+      }
+    }
+
+    throw new AppError(
+      504,
+      "Code execution timed out. Please try again.",
+    );
   } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
     if (axios.isAxiosError(error)) {
       throw new AppError(
         502,

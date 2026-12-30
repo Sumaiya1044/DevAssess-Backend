@@ -83,6 +83,7 @@ const loginUser = async (payload: LoginPayload) => {
     id: user.id,
     name: user.name,
     role: user.role,
+    isDemo: [process.env.DEMO_ADMIN_EMAIL, process.env.DEMO_COMPANY_EMAIL, process.env.DEMO_CANDIDATE_EMAIL].includes(user.email),
   });
 
   const refreshToken = createRefreshToken({
@@ -162,6 +163,7 @@ const refreshAccessToken = async (refreshToken: string) => {
     id: user.id,
     name: user.name,
     role: user.role,
+    isDemo: [process.env.DEMO_ADMIN_EMAIL, process.env.DEMO_COMPANY_EMAIL, process.env.DEMO_CANDIDATE_EMAIL].includes(user.email),
   });
 
   return {
@@ -269,6 +271,7 @@ const googleLogin = async (idToken: string) => {
     id: user.id,
     name: user.name,
     role: user.role,
+    isDemo: [process.env.DEMO_ADMIN_EMAIL, process.env.DEMO_COMPANY_EMAIL, process.env.DEMO_CANDIDATE_EMAIL].includes(user.email),
   });
 
   const refreshToken = createRefreshToken({

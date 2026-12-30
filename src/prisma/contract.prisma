@@ -1,5 +1,4 @@
 // use prisma-8
-
 enum UserRole {
   ADMIN
   COMPANY
@@ -60,33 +59,44 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum AssessmentAccessType {
+  PUBLIC
+  INVITATION
+}
+
+enum AccessGrantStatus {
+  ACTIVE
+  REVOKED
+}
+
 model User {
-  id           Int               @id @default(autoincrement())
-  email        String            @unique
-  passwordHash String?           @map("password")
-  googleId     String?           @unique
-  name         String
-  phone        String?
-  role         UserRole          @default(CANDIDATE)
-  status       UserStatus        @default(ACTIVE)
-  deletedAt    TimestamptzString?
-  createdAt    TimestamptzString @default(now())
-  updatedAt    temporal.updatedAtString()
+  id                  Int                        @id @default(autoincrement())
+  email               String                     @unique
+  passwordHash        String?                    @map("password")
+  googleId            String?                    @unique
+  name                String
+  phone               String?
+  role                UserRole                   @default(CANDIDATE)
+  status              UserStatus                 @default(ACTIVE)
+  deletedAt           TimestamptzString?
+  createdAt           TimestamptzString          @default(now())
+  updatedAt           temporal.updatedAtString()
 
   companyProfile      Company?
   candidateProfile    CandidateProfile?
 
-  assessmentsCreated  Assessment[] @relation("AssessmentCreator")
-  questionsCreated    Question[]   @relation("QuestionCreator")
+  assessmentsCreated  Assessment[]               @relation("AssessmentCreator")
+  questionsCreated    Question[]                 @relation("QuestionCreator")
 
-  sentInvitations     Invitation[] @relation("InvitationInviter")
-  receivedInvitations Invitation[] @relation("InvitationCandidate")
+  sentInvitations     Invitation[]               @relation("InvitationInviter")
+  receivedInvitations Invitation[]               @relation("InvitationCandidate")
 
   attempts            Attempt[]
   submissions         Submission[]
   payments            Payment[]
+  accessGrants        AssessmentAccessGrant[]
   refreshTokens       RefreshToken[]
-  auditLogs           AuditLog[]   @relation("AuditActor")
+  auditLogs           AuditLog[]                 @relation("AuditActor")
 
   @@index([role])
   @@index([status])
@@ -96,18 +106,18 @@ model User {
 }
 
 model Company {
-  id          Int               @id @default(autoincrement())
-  ownerId     Int               @unique
+  id          Int                        @id @default(autoincrement())
+  ownerId     Int                        @unique
   name        String
   description String?
   industry    String?
   logo        String?
   website     String?
   deletedAt   TimestamptzString?
-  createdAt   TimestamptzString @default(now())
+  createdAt   TimestamptzString          @default(now())
   updatedAt   temporal.updatedAtString()
 
-  owner       User              @relation(fields: [ownerId], references: [id])
+  owner       User                       @relation(fields:[ownerId], references:[id])
   assessments Assessment[]
   questions   Question[]
 
@@ -117,42 +127,45 @@ model Company {
 }
 
 model CandidateProfile {
-  id        Int               @id @default(autoincrement())
-  userId    Int               @unique
+  id        Int                        @id @default(autoincrement())
+  userId    Int                        @unique
   bio       String?
   skills    String?
   resumeUrl String?
-  createdAt TimestamptzString @default(now())
+  createdAt TimestamptzString          @default(now())
   updatedAt temporal.updatedAtString()
 
   @@index([userId])
-  user User @relation(fields: [userId], references: [id])
+  user      User                       @relation(fields:[userId], references:[id])
 }
 
 model Assessment {
-  id              Int               @id @default(autoincrement())
+  id              Int                        @id @default(autoincrement())
   companyId       Int
   createdById     Int
   title           String
   description     String?
-  status          AssessmentStatus  @default(DRAFT)
+  status          AssessmentStatus           @default(DRAFT)
   durationMinutes Int
   passingScore    Float?
-  maxAttempts     Int               @default(1)
-  price           Float             @default(0)
+
+  maxAttempts     Int                        @default(1)
+  price           Float                      @default(0)
+  accessType      AssessmentAccessType       @default(INVITATION)
   publishedAt     TimestamptzString?
   startsAt        TimestamptzString?
   endsAt          TimestamptzString?
   deletedAt       TimestamptzString?
-  createdAt       TimestamptzString  @default(now())
+  createdAt       TimestamptzString          @default(now())
   updatedAt       temporal.updatedAtString()
 
-  company        Company             @relation(fields: [companyId], references: [id])
-  createdBy      User                @relation("AssessmentCreator", fields: [createdById], references: [id])
-  questions      AssessmentQuestion[]
-  invitations    Invitation[]
-  attempts       Attempt[]
-  payments       Payment[]
+  company         Company                    @relation(fields:[companyId], references:[id])
+  createdBy       User                       @relation("AssessmentCreator", fields:[createdById], references:[id])
+  questions       AssessmentQuestion[]
+  invitations     Invitation[]
+  attempts        Attempt[]
+  payments        Payment[]
+  accessGrants    AssessmentAccessGrant[]
 
   @@index([companyId])
   @@index([createdById])
@@ -164,25 +177,25 @@ model Assessment {
 }
 
 model Question {
-  id             Int               @id @default(autoincrement())
+  id             Int                        @id @default(autoincrement())
   companyId      Int
   createdById    Int
   type           QuestionType
   title          String
   description    String
-  marks          Int               @default(1) @map("points")
+  marks          Int                        @default(1) @map("points")
   options        Json?
-  expectedAnswer Json?             @map("correctAnswer")
+  expectedAnswer Json?                      @map("correctAnswer")
   solution       String?
   testCases      Json?
   deletedAt      TimestamptzString?
-  createdAt      TimestamptzString @default(now())
+  createdAt      TimestamptzString          @default(now())
   updatedAt      temporal.updatedAtString()
 
-  company      Company               @relation(fields: [companyId], references: [id])
-  createdBy    User                  @relation("QuestionCreator", fields: [createdById], references: [id])
-  assessments  AssessmentQuestion[]
-  submissions  Submission[]
+  company        Company                    @relation(fields:[companyId], references:[id])
+  createdBy      User                       @relation("QuestionCreator", fields:[createdById], references:[id])
+  assessments    AssessmentQuestion[]
+  submissions    Submission[]
 
   @@index([companyId])
   @@index([createdById])
@@ -193,15 +206,15 @@ model Question {
 }
 
 model AssessmentQuestion {
-  id             Int          @id @default(autoincrement())
-  assessmentId   Int
-  questionId    Int           @map("problemId")
-  position       Int           @map("order")
-  marksOverride  Int?
+  id            Int          @id @default(autoincrement())
+  assessmentId  Int
+  questionId    Int          @map("problemId")
+  position      Int          @map("order")
+  marksOverride Int?
 
-  assessment   Assessment   @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  question     Question     @relation(fields: [questionId], references: [id])
-  submissions  Submission[]
+  assessment    Assessment   @relation(fields:[assessmentId], references:[id], onDelete: Cascade)
+  question      Question     @relation(fields:[questionId], references:[id])
+  submissions   Submission[]
 
   @@unique([assessmentId, questionId])
   @@unique([assessmentId, position])
@@ -210,19 +223,20 @@ model AssessmentQuestion {
 }
 
 model Invitation {
-  id           Int               @id @default(autoincrement())
+  id           Int                        @id @default(autoincrement())
   assessmentId Int
   candidateId  Int
   invitedById  Int
-  status       InvitationStatus  @default(PENDING)
+  status       InvitationStatus           @default(PENDING)
   expiresAt    TimestamptzString?
   respondedAt  TimestamptzString?
-  createdAt    TimestamptzString @default(now())
+  createdAt    TimestamptzString          @default(now())
   updatedAt    temporal.updatedAtString()
 
-  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  candidate    User       @relation("InvitationCandidate", fields: [candidateId], references: [id])
-  invitedBy    User       @relation("InvitationInviter", fields: [invitedById], references: [id])
+  assessment   Assessment                 @relation(fields:[assessmentId], references:[id], onDelete: Cascade)
+
+  candidate    User                       @relation("InvitationCandidate", fields:[candidateId], references:[id])
+  invitedBy    User                       @relation("InvitationInviter", fields:[invitedById], references:[id])
 
   @@unique([assessmentId, candidateId])
   @@index([candidateId, status])
@@ -233,20 +247,20 @@ model Invitation {
 }
 
 model Attempt {
-  id            Int            @id @default(autoincrement())
+  id            Int                        @id @default(autoincrement())
   assessmentId  Int
   candidateId   Int
-  attemptNumber Int            @default(1)
-  status        AttemptStatus  @default(NOT_STARTED)
+  attemptNumber Int                        @default(1)
+  status        AttemptStatus              @default(NOT_STARTED)
   startedAt     TimestamptzString?
   expiresAt     TimestamptzString?
   submittedAt   TimestamptzString?
   score         Float?
-  createdAt     TimestamptzString @default(now())
+  createdAt     TimestamptzString          @default(now())
   updatedAt     temporal.updatedAtString()
 
-  assessment    Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  candidate     User       @relation(fields: [candidateId], references: [id])
+  assessment    Assessment                 @relation(fields:[assessmentId], references:[id], onDelete: Cascade)
+  candidate     User                       @relation(fields:[candidateId], references:[id])
   submissions   Submission[]
   result        Result?
 
@@ -260,26 +274,26 @@ model Attempt {
 }
 
 model Submission {
-  id                   Int               @id @default(autoincrement())
+  id                   Int                @id @default(autoincrement())
   attemptId            Int
   assessmentQuestionId Int
-  questionId           Int               @map("problemId")
+  questionId           Int                @map("problemId")
   candidateId          Int
   answer               Json?
   code                 String?
   language             String?
   score                Float?
   feedback             String?
-  status               SubmissionStatus  @default(PENDING)
-  submittedAt          TimestamptzString @default(now())
+  status               SubmissionStatus   @default(PENDING)
+  submittedAt          TimestamptzString  @default(now())
   evaluatedAt          TimestamptzString?
-  createdAt            TimestamptzString @default(now())
-  updatedAt            TimestamptzString @default(now())
+  createdAt            TimestamptzString  @default(now())
+  updatedAt            TimestamptzString  @default(now())
 
-  attempt             Attempt            @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  assessmentQuestion  AssessmentQuestion @relation(fields: [assessmentQuestionId], references: [id], onDelete: Cascade)
-  question            Question            @relation(fields: [questionId], references: [id])
-  candidate           User               @relation(fields: [candidateId], references: [id])
+  attempt              Attempt            @relation(fields:[attemptId], references:[id], onDelete: Cascade)
+  assessmentQuestion   AssessmentQuestion @relation(fields:[assessmentQuestionId], references:[id], onDelete: Cascade)
+  question             Question           @relation(fields:[questionId], references:[id])
+  candidate            User               @relation(fields:[candidateId], references:[id])
 
   @@unique([attemptId, assessmentQuestionId])
   @@index([attemptId])
@@ -290,23 +304,24 @@ model Submission {
 }
 
 model Payment {
-  id                Int               @id @default(autoincrement())
+  id                Int                        @id @default(autoincrement())
   userId            Int
   assessmentId      Int?
-  provider          PaymentProvider   @map("method")
-  status            PaymentStatus     @default(PENDING)
+  provider          PaymentProvider            @map("method")
+  status            PaymentStatus              @default(PENDING)
   amount            Float
-  currency          String            @default("BDT")
-  providerSessionId String?           @map("gatewaySessionId")
-  transactionId     String            @unique
+  currency          String                     @default("BDT")
+  providerSessionId String?                    @map("gatewaySessionId")
+  transactionId     String                     @unique
   providerPaymentId String?
   metadata          Json?
   paidAt            TimestamptzString?
-  createdAt         TimestamptzString @default(now())
+  createdAt         TimestamptzString          @default(now())
   updatedAt         temporal.updatedAtString()
 
-  user       User        @relation(fields: [userId], references: [id])
-  assessment Assessment? @relation(fields: [assessmentId], references: [id])
+  user              User                       @relation(fields:[userId], references:[id])
+  assessment        Assessment?                @relation(fields:[assessmentId], references:[id])
+  accessGrant       AssessmentAccessGrant?
 
   @@index([userId, status])
   @@index([assessmentId])
@@ -317,16 +332,16 @@ model Payment {
 }
 
 model Result {
-  id         Int               @id @default(autoincrement())
-  attemptId  Int               @unique
-  totalScore Float             @default(0) @map("totalScore")
-  maxScore   Float             @default(0)
-  percentage Float             @default(0)
-  passed     Boolean           @default(false)
-  createdAt  TimestamptzString @default(now())
+  id         Int                        @id @default(autoincrement())
+  attemptId  Int                        @unique
+  totalScore Float                      @default(0) @map("totalScore")
+  maxScore   Float                      @default(0)
+  percentage Float                      @default(0)
+  passed     Boolean                    @default(false)
+  createdAt  TimestamptzString          @default(now())
   updatedAt  temporal.updatedAtString()
 
-  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  attempt    Attempt                    @relation(fields:[attemptId], references:[id], onDelete: Cascade)
 
   @@index([passed])
   @@index([percentage])
@@ -334,14 +349,14 @@ model Result {
 }
 
 model RefreshToken {
-  id        Int               @id @default(autoincrement())
+  id        Int                @id @default(autoincrement())
   userId    Int
-  tokenHash String            @unique
+  tokenHash String             @unique
   expiresAt TimestamptzString
   revokedAt TimestamptzString?
-  createdAt TimestamptzString @default(now())
+  createdAt TimestamptzString  @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields:[userId], references:[id], onDelete: Cascade)
 
   @@index([userId, revokedAt])
   @@index([expiresAt])
@@ -358,7 +373,7 @@ model AuditLog {
   userAgent  String?
   createdAt  TimestamptzString @default(now())
 
-  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actor      User?             @relation("AuditActor", fields:[actorId], references:[id], onDelete: SetNull)
 
   @@index([actorId])
   @@index([entityType, entityId])
@@ -391,4 +406,26 @@ model Issue {
   updatedAt   TimestamptzString @default(now()) @map("updated_at")
 
   @@map("issues")
+}
+
+model AssessmentAccessGrant {
+  id           Int                        @id @default(autoincrement())
+  userId       Int
+  assessmentId Int
+  paymentId    Int                        @unique
+  status       AccessGrantStatus          @default(ACTIVE)
+  grantedAt    TimestamptzString          @default(now())
+  revokedAt    TimestamptzString?
+  createdAt    TimestamptzString          @default(now())
+  updatedAt    temporal.updatedAtString()
+
+  user         User                       @relation(fields:[userId], references:[id])
+  assessment   Assessment                 @relation(fields:[assessmentId], references:[id], onDelete: Cascade)
+  payment      Payment                    @relation(fields:[paymentId], references:[id])
+
+  @@unique([userId, assessmentId])
+  @@index([userId, status])
+  @@index([assessmentId, status])
+  @@index([createdAt])
+  @@map("assessmentAccessGrant")
 }

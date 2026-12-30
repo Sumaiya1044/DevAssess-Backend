@@ -53,8 +53,8 @@ const getMyResults = catchAsync(
 );
 
 const getAdminReports = catchAsync(
-  async (_req: AuthenticatedRequest, res: Response) => {
-    const result = await AttemptServices.getAdminReports();
+  async (req: AuthenticatedRequest, res: Response) => {
+    const result = await AttemptServices.getAdminReports(req.user!.isDemo);
 
     sendResponse(res, {
       statusCode: 200,

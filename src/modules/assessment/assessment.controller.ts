@@ -43,11 +43,11 @@ const getAllAssessments = async (
 };
 
 const getAllAssessmentsForAdmin = async (
-  _req: AuthenticatedRequest,
+  req: AuthenticatedRequest,
   res: Response,
 ) => {
   const result =
-    await AssessmentServices.getAllAssessmentsForAdmin();
+    await AssessmentServices.getAllAssessmentsForAdmin(req.user!.isDemo);
 
   return sendResponse(res, {
     statusCode: 200,

@@ -6,6 +6,7 @@ interface JwtPayload {
   id: number;
   name: string;
   role: UserRole;
+  isDemo?: boolean;
 }
 
 const createAccessToken = (payload: JwtPayload): string => {

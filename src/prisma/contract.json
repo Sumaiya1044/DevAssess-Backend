@@ -16,6 +16,10 @@
       "model": "Assessment",
       "namespace": "public"
     },
+    "assessmentAccessGrant": {
+      "model": "AssessmentAccessGrant",
+      "namespace": "public"
+    },
     "assessmentProblem": {
       "model": "AssessmentQuestion",
       "namespace": "public"
@@ -69,6 +73,32 @@
     "namespaces": {
       "public": {
         "enum": {
+          "AccessGrantStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ACTIVE",
+                "value": "ACTIVE"
+              },
+              {
+                "name": "REVOKED",
+                "value": "REVOKED"
+              }
+            ]
+          },
+          "AssessmentAccessType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PUBLIC",
+                "value": "PUBLIC"
+              },
+              {
+                "name": "INVITATION",
+                "value": "INVITATION"
+              }
+            ]
+          },
           "AssessmentStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -250,6 +280,19 @@
         "models": {
           "Assessment": {
             "fields": {
+              "accessType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "AssessmentAccessType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "companyId": {
                 "nullable": false,
                 "type": {
@@ -370,6 +413,21 @@
               }
             },
             "relations": {
+              "accessGrants": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "assessmentId"
+                  ]
+                },
+                "to": {
+                  "model": "AssessmentAccessGrant",
+                  "namespace": "public"
+                }
+              },
               "attempts": {
                 "cardinality": "1:N",
                 "on": {
@@ -465,6 +523,9 @@
             },
             "storage": {
               "fields": {
+                "accessType": {
+                  "column": "accessType"
+                },
                 "companyId": {
                   "column": "companyId"
                 },
@@ -516,6 +577,162 @@
               },
               "namespaceId": "public",
               "table": "assessment"
+            }
+          },
+          "AssessmentAccessGrant": {
+            "fields": {
+              "assessmentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "grantedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "revokedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "AccessGrantStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "assessment": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "assessmentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Assessment",
+                  "namespace": "public"
+                }
+              },
+              "payment": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "paymentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "assessmentId": {
+                  "column": "assessmentId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "grantedAt": {
+                  "column": "grantedAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "paymentId": {
+                  "column": "paymentId"
+                },
+                "revokedAt": {
+                  "column": "revokedAt"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "assessmentAccessGrant"
             }
           },
           "AssessmentQuestion": {
@@ -1637,6 +1854,22 @@
               }
             },
             "relations": {
+              "accessGrant": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "paymentId"
+                  ]
+                },
+                "to": {
+                  "model": "AssessmentAccessGrant",
+                  "namespace": "public"
+                }
+              },
               "assessment": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -2460,6 +2693,21 @@
               }
             },
             "relations": {
+              "accessGrants": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "AssessmentAccessGrant",
+                  "namespace": "public"
+                }
+              },
               "assessmentsCreated": {
                 "cardinality": "1:N",
                 "on": {
@@ -2867,12 +3115,32 @@
             "assessment": {
               "checks": [
                 {
+                  "expression": "\"accessType\" IN ('PUBLIC', 'INVITATION')",
+                  "name": "assessment_accessType_check_131fa0a1",
+                  "prefix": "assessment_accessType_check"
+                },
+                {
                   "expression": "\"status\" IN ('DRAFT', 'PUBLISHED', 'CLOSED', 'ARCHIVED')",
                   "name": "assessment_status_check_aaf19bbb",
                   "prefix": "assessment_status_check"
                 }
               ],
               "columns": {
+                "accessType": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "INVITATION"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "AssessmentAccessType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "companyId": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -3071,6 +3339,197 @@
                 ]
               },
               "uniques": []
+            },
+            "assessmentAccessGrant": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('ACTIVE', 'REVOKED')",
+                  "name": "assessmentAccessGrant_status_check_35f03e2c",
+                  "prefix": "assessmentAccessGrant_status_check"
+                }
+              ],
+              "columns": {
+                "assessmentId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "grantedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "paymentId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "ACTIVE"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "AccessGrantStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "assessmentAccessGrant"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "user"
+                  }
+                },
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "assessmentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "assessmentAccessGrant"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "assessment"
+                  }
+                },
+                {
+                  "source": {
+                    "columns": [
+                      "paymentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "assessmentAccessGrant"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "payment"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "assessmentId"
+                  ],
+                  "name": "assessmentAccessGrant_assessmentId_idx_1fe05216",
+                  "prefix": "assessmentAccessGrant_assessmentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "assessmentId",
+                    "status"
+                  ],
+                  "name": "assessmentAccessGrant_assessmentId_status_idx_e45a1f83",
+                  "prefix": "assessmentAccessGrant_assessmentId_status_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "createdAt"
+                  ],
+                  "name": "assessmentAccessGrant_createdAt_idx_9575dbd7",
+                  "prefix": "assessmentAccessGrant_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "assessmentAccessGrant_userId_idx_a489d58a",
+                  "prefix": "assessmentAccessGrant_userId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId",
+                    "status"
+                  ],
+                  "name": "assessmentAccessGrant_userId_status_idx_e4a128ba",
+                  "prefix": "assessmentAccessGrant_userId_status_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "paymentId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "userId",
+                    "assessmentId"
+                  ]
+                }
+              ]
             },
             "assessmentProblem": {
               "columns": {
@@ -4851,6 +5310,20 @@
             }
           },
           "valueSet": {
+            "AccessGrantStatus": {
+              "kind": "valueSet",
+              "values": [
+                "ACTIVE",
+                "REVOKED"
+              ]
+            },
+            "AssessmentAccessType": {
+              "kind": "valueSet",
+              "values": [
+                "PUBLIC",
+                "INVITATION"
+              ]
+            },
             "AssessmentStatus": {
               "kind": "valueSet",
               "values": [
@@ -4935,10 +5408,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "905de780a1b995a94b985e62b9e6e87bdce74121f2eb01959d1c76c624996f57"
+    "storageHash": "3d4c0b57e32f9b0771e6b19ded68b3ec2fae512ce3ae648c4bbca95a36d884a7"
   },
   "execution": {
-    "executionHash": "87af4fc1b8198397cff29ea111111620ba90ce28c03b51ecf114a3d680742c18",
+    "executionHash": "9d43ab7d7adad13d72b65017ca36b27659e950680581a54f23e0e56af87aea3c",
     "mutations": {
       "defaults": [
         {
@@ -4954,6 +5427,21 @@
             "column": "updatedAt",
             "namespace": "public",
             "table": "assessment"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator"
+          },
+          "ref": {
+            "column": "updatedAt",
+            "namespace": "public",
+            "table": "assessmentAccessGrant"
           }
         },
         {

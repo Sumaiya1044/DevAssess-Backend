@@ -1,5 +1,6 @@
 import { Router } from "express";
 import auth from "../middleware/auth.js";
+import blockDemoAdmin from "../middleware/blockDemoAdmin.js";
 import authorize from "../middleware/authorize.js";
 import validateRequest from "../middleware/validateRequest.js";
 import { ProblemControllers } from "../modules/problem/problem.controller.js";
@@ -11,6 +12,7 @@ router.post(
   "/",
   auth,
   authorize("ADMIN", "COMPANY"),
+  blockDemoAdmin,
   validateRequest(ProblemValidations.createProblemSchema),
   ProblemControllers.createProblem,
 );
@@ -25,6 +27,7 @@ router.patch(
   "/:problemId",
   auth,
   authorize("ADMIN", "COMPANY"),
+  blockDemoAdmin,
   validateRequest(ProblemValidations.updateProblemSchema),
   ProblemControllers.updateProblem,
 );
@@ -33,6 +36,7 @@ router.delete(
   "/:problemId",
   auth,
   authorize("ADMIN"),
+  blockDemoAdmin,
   validateRequest(ProblemValidations.problemIdSchema),
   ProblemControllers.deleteProblem,
 );

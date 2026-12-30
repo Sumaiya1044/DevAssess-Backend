@@ -74,7 +74,7 @@ const getAllCompaniesForAdmin = async (
   req: AuthenticatedRequest,
   res: Response,
 ) => {
-  const result = await CompanyServices.getAllCompaniesForAdmin();
+  const result = await CompanyServices.getAllCompaniesForAdmin(req.user!.isDemo);
 
   return sendResponse(res, {
     statusCode: 200,

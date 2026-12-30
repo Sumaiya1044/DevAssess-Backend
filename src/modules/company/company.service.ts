@@ -171,7 +171,7 @@ const deleteCompany = async (
   return null;
 };
 
-const getAllCompaniesForAdmin = async () => {
+const getAllCompaniesForAdmin = async (isDemo = false) => {
   const companies = await db.orm.public.Company
     .where({ deletedAt: null })
     .all();
@@ -180,7 +180,9 @@ const getAllCompaniesForAdmin = async () => {
     .where({ deletedAt: null })
     .all();
 
-  return companies.map((company) => {
+  const visibleCompanies = isDemo ? companies.filter((company) => users.some((user) => user.id === company.ownerId && user.email === process.env.DEMO_COMPANY_EMAIL)) : companies;
+
+  return visibleCompanies.map((company) => {
     const owner = users.find(
       (user) => user.id === company.ownerId,
     );

@@ -336,7 +336,7 @@ const getMyAssessments = async (userId: number) => {
 
   return assessments;
 };
-const getAllAssessmentsForAdmin = async () => {
+const getAllAssessmentsForAdmin = async (isDemo = false) => {
   const assessments = await db.orm.public.Assessment
     .where({ deletedAt: null })
     .orderBy((assessment) => assessment.createdAt.desc())
@@ -345,8 +345,13 @@ const getAllAssessmentsForAdmin = async () => {
   const companies = await db.orm.public.Company
     .where({ deletedAt: null })
     .all();
+  const demoUser = isDemo ? await db.orm.public.User.where({ email: process.env.DEMO_COMPANY_EMAIL }).first() : null;
+  const demoCompany = demoUser ? companies.find((company) => company.ownerId === demoUser.id) : null;
 
-  return assessments.map((assessment) => {
+
+  const visibleAssessments = isDemo ? assessments.filter((assessment) => assessment.companyId === demoCompany?.id) : assessments;
+
+  return visibleAssessments.map((assessment) => {
     const company = companies.find(
       (item) => item.id === assessment.companyId,
     );

@@ -43,71 +43,80 @@ const startAttempt = async (
     throw new AppError(400, "Only published assessments can be attempted");
   }
 
-  // Payment verification for paid assessments
+  const now = Date.now();
+
+  // Check assessment availability
+  if (assessment.startsAt && new Date(assessment.startsAt).getTime() > now) {
+    throw new AppError(400, "Assessment has not started yet");
+  }
+
+  if (assessment.endsAt && new Date(assessment.endsAt).getTime() <= now) {
+    throw new AppError(400, "Assessment has already ended");
+  }
+
+  // Verify payment and active access grant for paid assessments
   if (Number(assessment.price) > 0) {
-    const payments = await db.orm.public.Payment
+    const accessGrant = await db.orm.public.AssessmentAccessGrant
       .where({
+        userId: candidateId,
+        assessmentId: payload.assessmentId,
+        status: "ACTIVE",
+      })
+      .first();
+
+    if (!accessGrant) {
+      throw new AppError(403, "Active assessment access is required");
+    }
+
+    const payment = await db.orm.public.Payment
+      .where({
+        id: accessGrant.paymentId,
         userId: candidateId,
         assessmentId: payload.assessmentId,
         provider: "BKASH",
         status: "PAID",
       })
-      .all();
+      .first();
 
-    const hasValidPayment = payments.some(
-      (payment) =>
-        Math.abs(Number(payment.amount) - Number(assessment.price)) < 0.001 &&
-        payment.currency === "BDT",
-    );
-
-    if (!hasValidPayment) {
-      throw new AppError(403, "Payment is required before starting this assessment");
+    if (
+      !payment ||
+      Math.abs(Number(payment.amount) - Number(assessment.price)) >= 0.001 ||
+      payment.currency !== "BDT"
+    ) {
+      throw new AppError(403, "Valid payment is required");
     }
   }
 
-  const now = Date.now();
+  // Verify invitation only for invitation-based assessments
+  if (assessment.accessType === "INVITATION") {
+    const invitation = await db.orm.public.Invitation
+      .where({
+        assessmentId: payload.assessmentId,
+        candidateId,
+      })
+      .first();
 
-  if (
-    assessment.startsAt &&
-    new Date(assessment.startsAt).getTime() > now
-  ) {
-    throw new AppError(400, "Assessment has not started yet");
-  }
+    if (!invitation) {
+      throw new AppError(403, "You are not invited to this assessment");
+    }
 
-  if (
-    assessment.endsAt &&
-    new Date(assessment.endsAt).getTime() <= now
-  ) {
-    throw new AppError(400, "Assessment has already ended");
-  }
+    if (invitation.status !== "ACCEPTED") {
+      throw new AppError(
+        403,
+        "You must accept the invitation before starting the assessment",
+      );
+    }
 
-  const invitation = await db.orm.public.Invitation
-    .where({
-      assessmentId: payload.assessmentId,
-      candidateId,
-    })
-    .first();
+    if (
+      invitation.expiresAt &&
+      new Date(invitation.expiresAt).getTime() <= now
+    ) {
+      await db.orm.public.Invitation
+        .where({ id: invitation.id })
+        .update({ status: "EXPIRED" });
 
-  if (!invitation) {
-    throw new AppError(403, "You are not invited to this assessment");
-  }
-
-  if (invitation.status !== "ACCEPTED") {
-    throw new AppError(
-      403,
-      "You must accept the invitation before starting the assessment",
-    );
-  }
-
-  if (
-    invitation.expiresAt &&
-    new Date(invitation.expiresAt).getTime() <= now
-  ) {
-    await db.orm.public.Invitation
-      .where({ id: invitation.id })
-      .update({ status: "EXPIRED" });
-
-    throw new AppError(400, "Assessment invitation has expired");
+      throw new AppError(400, "Assessment invitation has expired");
+    }
   }
 
   return db.transaction(async (tx) => {
@@ -797,15 +806,18 @@ const getCompanyCheatingActivities = async (
     );
 };
 
-const getAdminReports = async () => {
+const getAdminReports = async (isDemo = false) => {
   const [assessments, attempts, results] = await Promise.all([
     db.orm.public.Assessment.all(),
     db.orm.public.Attempt.all(),
     db.orm.public.Result.all(),
   ]);
 
+  const demoUser = isDemo ? await db.orm.public.User.where({ email: process.env.DEMO_COMPANY_EMAIL }).first() : null;
+  const demoCompany = demoUser ? await db.orm.public.Company.where({ ownerId: demoUser.id }).first() : null;
+
   const activeAssessments = assessments.filter(
-    (assessment) => !assessment.deletedAt,
+    (assessment) => !assessment.deletedAt && (!isDemo || assessment.companyId === demoCompany?.id),
   );
 
   const assessmentIds = new Set(

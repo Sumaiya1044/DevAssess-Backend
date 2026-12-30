@@ -1,6 +1,6 @@
 
 import axios from "axios";
-import { queryBkashPayment } from "./bkash.js";
+import { queryBkashPayment, refreshBkashToken } from "./bkash.js";
 import { randomUUID } from "node:crypto";
 import { db } from "../../prisma/db.js";
 
@@ -46,33 +46,148 @@ export const getBkashToken = async () => {
     return tokenCache.idToken;
   }
 
+  if (tokenCache?.refreshToken) {
+    try {
+      const response = await refreshBkashToken(tokenCache.refreshToken);
+      if (!response.id_token || !response.refresh_token || !Number.isFinite(Number(response.expires_in)) || Number(response.expires_in) <= 0) {
+        throw new Error("Invalid bKash refresh token response");
+      }
+      tokenCache = {
+        idToken: response.id_token,
+        refreshToken: response.refresh_token,
+        expiresAt: Date.now() + Math.max(1, Number(response.expires_in) - 60) * 1000,
+      };
+      return tokenCache.idToken;
+    } catch {
+      tokenCache = null;
+    }
+  }
+
   const response = await axios.post(
     `${BKASH_BASE_URL}/tokenized/checkout/token/grant`,
-    {
-      app_key: config.appKey,
-      app_secret: config.appSecret,
-    },
-    {
-      headers: {
-        username: config.username,
-        password: config.password,
-        "Content-Type": "application/json",
-      },
-    },
+    { app_key: config.appKey, app_secret: config.appSecret },
+    { headers: { username: config.username, password: config.password, "Content-Type": "application/json" }, timeout: 15000 },
   );
 
-  if (!response.data.id_token || !response.data.expires_in) {
+  if (!response.data.id_token || !response.data.refresh_token || !Number.isFinite(Number(response.data.expires_in)) || Number(response.data.expires_in) <= 0) {
     throw new Error("Invalid bKash token response");
   }
 
   tokenCache = {
     idToken: response.data.id_token,
     refreshToken: response.data.refresh_token,
-    expiresAt:
-      Date.now() + Math.max(1, response.data.expires_in - 60) * 1000,
+    expiresAt: Date.now() + Math.max(1, Number(response.data.expires_in) - 60) * 1000,
   };
 
   return tokenCache.idToken;
+};
+
+// Mark payment as PAID and create or reactivate assessment access.
+const finalizeSuccessfulPayment = async (
+  paymentId: number,
+  userId: number,
+  gatewayResponse?: unknown,
+  responseSource?: "EXECUTE" | "QUERY",
+) => {
+  return db.transaction(async (tx) => {
+    const payment = await tx.orm.public.Payment
+      .where({
+        id: paymentId,
+        userId,
+        provider: "BKASH",
+      })
+      .first();
+
+    if (!payment) {
+      throw new Error("Payment not found");
+    }
+
+    if (!payment.assessmentId) {
+      throw new Error("Payment has no associated assessment");
+    }
+
+    if (payment.status !== "PAID") {
+      if (payment.status !== "PENDING") {
+        throw new Error("Payment is not pending");
+      }
+
+      const metadata = {
+        ...(typeof payment.metadata === "object" &&
+        payment.metadata !== null
+          ? payment.metadata
+          : {}),
+        ...(gatewayResponse !== undefined
+          ? {
+              gatewayVerification: JSON.parse(
+                JSON.stringify(gatewayResponse),
+              ),
+              verificationSource: responseSource,
+            }
+          : {}),
+      };
+
+      const updated = await tx.orm.public.Payment
+        .where({
+          id: payment.id,
+          userId,
+          status: "PENDING",
+        })
+        .update({
+          status: "PAID",
+          paidAt: new Date().toISOString(),
+          metadata,
+        });
+
+      if (!updated) {
+        throw new Error("Could not update payment status");
+      }
+    }
+
+    const existingGrant = await tx.orm.public.AssessmentAccessGrant
+      .where({
+        userId,
+        assessmentId: payment.assessmentId,
+      })
+      .first();
+
+    const now = new Date().toISOString();
+
+    if (existingGrant?.status === "ACTIVE") {
+      return tx.orm.public.Payment
+        .where({ id: payment.id, userId })
+        .first();
+    }
+
+    if (existingGrant?.status === "REVOKED") {
+      const grantUpdated = await tx.orm.public.AssessmentAccessGrant
+        .where({ id: existingGrant.id })
+        .update({
+          paymentId: payment.id,
+          status: "ACTIVE",
+          grantedAt: now,
+          revokedAt: null,
+          updatedAt: now,
+        });
+
+      if (!grantUpdated) {
+        throw new Error("Could not reactivate assessment access");
+      }
+    } else {
+      await tx.orm.public.AssessmentAccessGrant.create({
+        userId,
+        assessmentId: payment.assessmentId,
+        paymentId: payment.id,
+        status: "ACTIVE",
+        grantedAt: now,
+        revokedAt: null,
+        updatedAt: now,
+      });
+    }
+
+    return tx.orm.public.Payment
+      .where({ id: payment.id, userId })
+      .first();
+  });
 };
 
 export const createBkashPayment = async (params: {
@@ -92,6 +207,18 @@ export const createBkashPayment = async (params: {
     throw new Error("Only published assessments can be paid for");
   }
 
+  const existingGrant = await db.orm.public.AssessmentAccessGrant
+    .where({
+      userId: params.userId,
+      assessmentId: params.assessmentId,
+      status: "ACTIVE",
+    })
+    .first();
+
+  if (existingGrant) {
+    throw new Error("You already have active access to this assessment");
+  }
+
   const amount = Number(assessment.price);
 
   if (!Number.isFinite(amount) || amount <= 0) {
@@ -102,6 +229,19 @@ export const createBkashPayment = async (params: {
 
   if (!callbackURL) {
     throw new Error("BKASH_CALLBACK_URL is not configured");
+  }
+
+  const existingPendingPayment = await db.orm.public.Payment
+    .where({
+      userId: params.userId,
+      assessmentId: assessment.id,
+      provider: "BKASH",
+      status: "PENDING",
+    })
+    .first();
+
+  if (existingPendingPayment) {
+    throw new Error("A payment is already pending for this assessment");
   }
 
   const transactionId = randomUUID();
@@ -115,7 +255,6 @@ export const createBkashPayment = async (params: {
     currency: "BDT",
     transactionId,
     metadata: {
-
       payerReference: params.payerReference,
     },
   });
@@ -141,6 +280,7 @@ export const createBkashPayment = async (params: {
           Authorization: token,
           "Content-Type": "application/json",
         },
+        timeout: 15000,
       },
     );
 
@@ -154,12 +294,14 @@ export const createBkashPayment = async (params: {
     }
 
     const updatedPayment = await db.orm.public.Payment
-      .where({ id: localPayment.id, userId: params.userId })
+      .where({
+        id: localPayment.id,
+        userId: params.userId,
+      })
       .update({
         providerPaymentId: gatewayPaymentId,
         providerSessionId: gatewayPaymentId,
         metadata: {
-
           payerReference: params.payerReference,
           gatewayCreateResponse: response.data,
         },
@@ -169,17 +311,33 @@ export const createBkashPayment = async (params: {
       throw new Error("Could not save the bKash payment reference");
     }
 
+    const savedPayment = await db.orm.public.Payment
+      .where({
+        id: localPayment.id,
+        userId: params.userId,
+      })
+      .first();
+
     return {
       transactionId,
       checkoutUrl,
-      payment: await db.orm.public.Payment
-        .where({ id: localPayment.id, userId: params.userId })
-        .first(),
-      gateway: response.data,
+      payment: savedPayment ? {
+        id: savedPayment.id,
+        transactionId: savedPayment.transactionId,
+        status: savedPayment.status,
+        amount: savedPayment.amount,
+        currency: savedPayment.currency,
+        assessmentId: savedPayment.assessmentId,
+      } : null,
     };
   } catch (error) {
     await db.orm.public.Payment
-      .where({ id: localPayment.id, userId: params.userId })
+      .where({
+        id: localPayment.id,
+        userId: params.userId,
+        status: "PENDING",
+        providerPaymentId: null,
+      })
       .update({ status: "FAILED" });
 
     throw error;
@@ -203,7 +361,10 @@ export const executeBkashPayment = async (
   }
 
   if (localPayment.status === "PAID") {
-    return localPayment;
+    return finalizeSuccessfulPayment(
+      localPayment.id,
+      userId,
+    );
   }
 
   if (localPayment.status !== "PENDING") {
@@ -213,20 +374,75 @@ export const executeBkashPayment = async (
   const token = await getBkashToken();
   const config = getConfig();
 
-  const response = await axios.post(
-    `${BKASH_BASE_URL}/tokenized/checkout/execute`,
-    { paymentID: gatewayPaymentId },
-    {
-      headers: {
-        "X-App-Key": config.appKey,
-        Authorization: token,
-        "Content-Type": "application/json",
+  let result: any;
+
+  try {
+    const response = await axios.post(
+      `${BKASH_BASE_URL}/tokenized/checkout/execute`,
+      { paymentID: gatewayPaymentId },
+      {
+        headers: {
+          "X-App-Key": config.appKey,
+          Authorization: token,
+          "Content-Type": "application/json",
+        },
+        timeout: 15000,
       },
-    },
+    );
+    result = response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response) {
+      throw new Error(
+        String(error.response.data?.statusMessage ?? "bKash Execute API failed"),
+      );
+    }
+
+    const queryResult = await queryBkashPayment(token, gatewayPaymentId);
+    const queryAmount = Number(queryResult.amount);
+    const queryStatus = String(queryResult.transactionStatus ?? "").toLowerCase();
+
+    const verified =
+      String(queryResult.statusCode) === "0000" &&
+      String(queryResult.paymentID ?? "") === gatewayPaymentId &&
+      String(queryResult.currency ?? "").toUpperCase() === "BDT" &&
+      String(queryResult.merchantInvoice ?? queryResult.merchantInvoiceNumber ?? "") === localPayment.transactionId &&
+      Number.isFinite(queryAmount) &&
+      Math.abs(queryAmount - Number(localPayment.amount)) <= 0.001;
+
+    if (!verified) {
+      throw new Error("bKash Query could not verify the payment");
+    }
+
+    if (queryStatus === "completed") {
+      return finalizeSuccessfulPayment(
+        localPayment.id,
+        userId,
+        queryResult,
+        "QUERY",
+      );
+    }
+
+    if (queryStatus === "initiated") {
+      await db.orm.public.Payment
+        .where({
+          id: localPayment.id,
+          userId,
+          status: "PENDING",
+        })
+        .update({ status: "FAILED" });
+
+      throw new Error("Payment is still initiated. Please try payment again.");
+    }
+
+    throw new Error("bKash payment was not completed");
+  }
+
+
+  console.log(
+    "BKASH EXECUTE RESPONSE:",
+    JSON.stringify(result, null, 2),
   );
 
-  const result = response.data;
-  console.log("BKASH EXECUTE RESPONSE:", JSON.stringify(result, null, 2));
   const gatewayAmount = Number(result.amount);
   const gatewayStatus = String(
     result.transactionStatus ?? "",
@@ -235,6 +451,9 @@ export const executeBkashPayment = async (
   if (
     String(result.statusCode) !== "0000" ||
     gatewayStatus !== "completed" ||
+    String(result.paymentID ?? "") !== gatewayPaymentId ||
+    String(result.currency ?? "").toUpperCase() !== "BDT" ||
+    String(result.merchantInvoiceNumber ?? "") !== localPayment.transactionId ||
     !Number.isFinite(gatewayAmount) ||
     Math.abs(gatewayAmount - Number(localPayment.amount)) > 0.001
   ) {
@@ -243,29 +462,41 @@ export const executeBkashPayment = async (
     );
   }
 
-  const updated = await db.orm.public.Payment
-    .where({ id: localPayment.id, userId })
-    .update({
-      status: "PAID",
-      paidAt: new Date().toISOString(),
-      metadata: {
-        ...(typeof localPayment.metadata === "object" && localPayment.metadata !== null ? localPayment.metadata : {}),
-        gatewayExecuteResponse: result,
-      },
-    });
-
-  if (!updated) {
-    throw new Error("Could not update the payment status");
-  }
-
-  return db.orm.public.Payment
-    .where({ id: localPayment.id, userId })
-    .first();
+  return finalizeSuccessfulPayment(
+    localPayment.id,
+    userId,
+    result,
+    "EXECUTE",
+  );
 };
 
-export const getPaymentStatus = async (paymentId: number, userId: number) => { const payment = await db.orm.public.Payment.where({id:paymentId,userId,provider:"BKASH"}).first(); if(!payment) throw new Error("Payment not found"); if(payment.status==="PAID") return payment; if(payment.status!=="PENDING"||!payment.providerPaymentId) return payment; const token=await getBkashToken(); const result=await queryBkashPayment(token,payment.providerPaymentId); console.log("BKASH PAYMENT QUERY RESULT:", JSON.stringify(result,null,2)); const amount=Number(result.amount); if(String(result.statusCode)!=="0000"||String(result.transactionStatus??"").toLowerCase()!=="completed"||!Number.isFinite(amount)||Math.abs(amount-Number(payment.amount))>0.001) return payment; await db.orm.public.Payment.where({id:payment.id,userId,status:"PENDING"}).update({status:"PAID",paidAt:new Date().toISOString(),metadata:{...(typeof payment.metadata==="object"&&payment.metadata!==null?payment.metadata:{}),gatewayQueryResponse:result}}); return db.orm.public.Payment.where({id:payment.id,userId}).first(); };
+export const getPaymentStatus = async (
+  paymentId: number,
+  userId: number,
+) => {
+  const payment = await db.orm.public.Payment
+    .where({
+      id: paymentId,
+      userId,
+      provider: "BKASH",
+    })
+    .first();
 
-export const handleBkashCallback = async (paymentID: string) => {
+  if (!payment) {
+    throw new Error("Payment not found");
+  }
+
+  if (payment.status === "PAID") {
+    return finalizeSuccessfulPayment(payment.id, userId);
+  }
+
+  return payment;
+};
+
+export const handleBkashCallback = async (
+  paymentID: string,
+  callbackStatus: "success" | "failure" | "cancel",
+) => {
   if (!paymentID?.trim()) {
     throw new Error("Invalid bKash payment ID");
   }
@@ -282,14 +513,32 @@ export const handleBkashCallback = async (paymentID: string) => {
   }
 
   if (payment.status === "PAID") {
-    return payment;
+    return finalizeSuccessfulPayment(payment.id, payment.userId);
   }
 
   if (payment.status !== "PENDING") {
-    throw new Error("Payment is not pending");
+    return payment;
   }
 
-  // Execute API independently verifies the gateway transaction.
-  return executeBkashPayment(paymentID, payment.userId);
-}
+  if (callbackStatus === "success") {
+    return executeBkashPayment(paymentID, payment.userId);
+  }
 
+  const updated = await db.orm.public.Payment
+    .where({
+      id: payment.id,
+      userId: payment.userId,
+      status: "PENDING",
+    })
+    .update({
+      status: callbackStatus === "cancel" ? "CANCELLED" : "FAILED",
+    });
+
+  if (!updated) {
+    return payment;
+  }
+
+  return db.orm.public.Payment
+    .where({ id: payment.id, userId: payment.userId })
+    .first();
+};

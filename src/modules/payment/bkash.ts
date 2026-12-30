@@ -128,6 +128,7 @@ export const createBkashCheckout = async (
         Authorization: idToken,
         "Content-Type": "application/json",
       },
+      timeout: 15000,
     },
   );
 
@@ -172,6 +173,7 @@ export const queryBkashPayment = async (
         Authorization: idToken,
         "Content-Type": "application/json",
       },
+      timeout: 15000,
     },
   );
 

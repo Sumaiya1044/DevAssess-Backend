@@ -34,9 +34,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'905de780a1b995a94b985e62b9e6e87bdce74121f2eb01959d1c76c624996f57'>;
+  StorageHashBase<'3d4c0b57e32f9b0771e6b19ded68b3ec2fae512ce3ae648c4bbca95a36d884a7'>;
 export type ExecutionHash =
-  ExecutionHashBase<'87af4fc1b8198397cff29ea111111620ba90ce28c03b51ecf114a3d680742c18'>;
+  ExecutionHashBase<'9d43ab7d7adad13d72b65017ca36b27659e950680581a54f23e0e56af87aea3c'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -251,6 +251,7 @@ type DefaultLiteralValue<CodecId extends string, Encoded> = CodecId extends keyo
 export type FieldOutputTypes = {
   readonly public: {
     readonly Assessment: {
+      readonly accessType: 'PUBLIC' | 'INVITATION';
       readonly companyId: CodecTypes['pg/int4@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly createdById: CodecTypes['pg/int4@1']['output'];
@@ -267,6 +268,17 @@ export type FieldOutputTypes = {
       readonly status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED';
       readonly title: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
+    readonly AssessmentAccessGrant: {
+      readonly assessmentId: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly grantedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly paymentId: CodecTypes['pg/int4@1']['output'];
+      readonly revokedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly status: 'ACTIVE' | 'REVOKED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly AssessmentQuestion: {
       readonly assessmentId: CodecTypes['pg/int4@1']['output'];
@@ -435,6 +447,7 @@ export type FieldOutputTypes = {
 export type FieldInputTypes = {
   readonly public: {
     readonly Assessment: {
+      readonly accessType: 'PUBLIC' | 'INVITATION';
       readonly companyId: CodecTypes['pg/int4@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly createdById: CodecTypes['pg/int4@1']['input'];
@@ -451,6 +464,17 @@ export type FieldInputTypes = {
       readonly status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED';
       readonly title: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly AssessmentAccessGrant: {
+      readonly assessmentId: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly grantedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly paymentId: CodecTypes['pg/int4@1']['input'];
+      readonly revokedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly status: 'ACTIVE' | 'REVOKED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly AssessmentQuestion: {
       readonly assessmentId: CodecTypes['pg/int4@1']['input'];
@@ -619,6 +643,7 @@ export type FieldInputTypes = {
 export type StorageColumnTypes = {
   readonly public: {
     readonly assessment: {
+      readonly accessType: 'PUBLIC' | 'INVITATION';
       readonly companyId: CodecTypes['pg/int4@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly createdById: CodecTypes['pg/int4@1']['output'];
@@ -635,6 +660,17 @@ export type StorageColumnTypes = {
       readonly status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED';
       readonly title: CodecTypes['pg/text@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    };
+    readonly assessmentAccessGrant: {
+      readonly assessmentId: CodecTypes['pg/int4@1']['output'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly grantedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly paymentId: CodecTypes['pg/int4@1']['output'];
+      readonly revokedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly status: 'ACTIVE' | 'REVOKED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+      readonly userId: CodecTypes['pg/int4@1']['output'];
     };
     readonly assessmentProblem: {
       readonly assessmentId: CodecTypes['pg/int4@1']['output'];
@@ -803,6 +839,7 @@ export type StorageColumnTypes = {
 export type StorageColumnInputTypes = {
   readonly public: {
     readonly assessment: {
+      readonly accessType: 'PUBLIC' | 'INVITATION';
       readonly companyId: CodecTypes['pg/int4@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly createdById: CodecTypes['pg/int4@1']['input'];
@@ -819,6 +856,17 @@ export type StorageColumnInputTypes = {
       readonly status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED';
       readonly title: CodecTypes['pg/text@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+    };
+    readonly assessmentAccessGrant: {
+      readonly assessmentId: CodecTypes['pg/int4@1']['input'];
+      readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly grantedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly paymentId: CodecTypes['pg/int4@1']['input'];
+      readonly revokedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly status: 'ACTIVE' | 'REVOKED';
+      readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
+      readonly userId: CodecTypes['pg/int4@1']['input'];
     };
     readonly assessmentProblem: {
       readonly assessmentId: CodecTypes['pg/int4@1']['input'];
@@ -987,6 +1035,7 @@ export type StorageColumnInputTypes = {
 
 export namespace Models {
   export type public_Assessment = {
+    accessType: 'PUBLIC' | 'INVITATION';
     companyId: CodecTypes['pg/int4@1']['output'];
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     createdById: CodecTypes['pg/int4@1']['output'];
@@ -1003,6 +1052,7 @@ export namespace Models {
     status: 'DRAFT' | 'PUBLISHED' | 'CLOSED' | 'ARCHIVED';
     title: CodecTypes['pg/text@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    accessGrants: public_AssessmentAccessGrant[];
     attempts: public_Attempt[];
     company: public_Company;
     createdBy: public_User;
@@ -1010,7 +1060,28 @@ export namespace Models {
     payments: public_Payment[];
     questions: public_AssessmentQuestion[];
     readonly [RelationKeys]?:
-      'attempts' | 'company' | 'createdBy' | 'invitations' | 'payments' | 'questions';
+      | 'accessGrants'
+      | 'attempts'
+      | 'company'
+      | 'createdBy'
+      | 'invitations'
+      | 'payments'
+      | 'questions';
+  };
+  export type public_AssessmentAccessGrant = {
+    assessmentId: CodecTypes['pg/int4@1']['output'];
+    createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    grantedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    id: CodecTypes['pg/int4@1']['output'];
+    paymentId: CodecTypes['pg/int4@1']['output'];
+    revokedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    status: 'ACTIVE' | 'REVOKED';
+    updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    userId: CodecTypes['pg/int4@1']['output'];
+    assessment: public_Assessment;
+    payment: public_Payment;
+    user: public_User;
+    readonly [RelationKeys]?: 'assessment' | 'payment' | 'user';
   };
   export type public_AssessmentQuestion = {
     assessmentId: CodecTypes['pg/int4@1']['output'];
@@ -1132,9 +1203,10 @@ export namespace Models {
     transactionId: CodecTypes['pg/text@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     userId: CodecTypes['pg/int4@1']['output'];
+    accessGrant: public_AssessmentAccessGrant | null;
     assessment: public_Assessment | null;
     user: public_User;
-    readonly [RelationKeys]?: 'assessment' | 'user';
+    readonly [RelationKeys]?: 'accessGrant' | 'assessment' | 'user';
   };
   export type public_Question = {
     companyId: CodecTypes['pg/int4@1']['output'];
@@ -1213,6 +1285,7 @@ export namespace Models {
     role: 'ADMIN' | 'COMPANY' | 'CANDIDATE';
     status: 'ACTIVE' | 'BLOCKED' | 'DELETED';
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
+    accessGrants: public_AssessmentAccessGrant[];
     assessmentsCreated: public_Assessment[];
     attempts: public_Attempt[];
     auditLogs: public_AuditLog[];
@@ -1225,6 +1298,7 @@ export namespace Models {
     sentInvitations: public_Invitation[];
     submissions: public_Submission[];
     readonly [RelationKeys]?:
+      | 'accessGrants'
       | 'assessmentsCreated'
       | 'attempts'
       | 'auditLogs'
@@ -1242,6 +1316,7 @@ export namespace Models {
 export declare const models: {
   public: {
     Assessment: Models.public_Assessment;
+    AssessmentAccessGrant: Models.public_AssessmentAccessGrant;
     AssessmentQuestion: Models.public_AssessmentQuestion;
     Attempt: Models.public_Attempt;
     AuditLog: Models.public_AuditLog;
@@ -1279,6 +1354,15 @@ type ContractBase = Omit<
           readonly table: {
             readonly assessment: {
               columns: {
+                readonly accessType: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'INVITATION'>;
+                  };
+                };
                 readonly companyId: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -1439,6 +1523,140 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly assessmentAccessGrant: {
+              columns: {
+                readonly assessmentId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly createdAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly grantedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly paymentId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly revokedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly status: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'ACTIVE'>;
+                  };
+                };
+                readonly updatedAt: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: false;
+                };
+                readonly userId: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['paymentId'] },
+                { readonly columns: readonly ['userId', 'assessmentId'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'assessmentAccessGrant_assessmentId_idx_1fe05216';
+                  readonly prefix: 'assessmentAccessGrant_assessmentId_idx';
+                  readonly columns: readonly ['assessmentId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'assessmentAccessGrant_assessmentId_status_idx_e45a1f83';
+                  readonly prefix: 'assessmentAccessGrant_assessmentId_status_idx';
+                  readonly columns: readonly ['assessmentId', 'status'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'assessmentAccessGrant_createdAt_idx_9575dbd7';
+                  readonly prefix: 'assessmentAccessGrant_createdAt_idx';
+                  readonly columns: readonly ['createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'assessmentAccessGrant_userId_idx_a489d58a';
+                  readonly prefix: 'assessmentAccessGrant_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'assessmentAccessGrant_userId_status_idx_e4a128ba';
+                  readonly prefix: 'assessmentAccessGrant_userId_status_idx';
+                  readonly columns: readonly ['userId', 'status'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'assessmentAccessGrant';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'user';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'assessmentAccessGrant';
+                    readonly columns: readonly ['assessmentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'assessment';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'assessmentAccessGrant';
+                    readonly columns: readonly ['paymentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'payment';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -2934,6 +3152,14 @@ type ContractBase = Omit<
             };
           };
           readonly valueSet: {
+            readonly AccessGrantStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['ACTIVE', 'REVOKED'];
+            };
+            readonly AssessmentAccessType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PUBLIC', 'INVITATION'];
+            };
             readonly AssessmentStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['DRAFT', 'PUBLISHED', 'CLOSED', 'ARCHIVED'];
@@ -3000,6 +3226,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Assessment';
     };
+    readonly assessmentAccessGrant: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AssessmentAccessGrant';
+    };
     readonly assessmentProblem: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'AssessmentQuestion';
@@ -3028,6 +3258,10 @@ type ContractBase = Omit<
         readonly models: {
           readonly Assessment: {
             readonly fields: {
+              readonly accessType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly companyId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -3112,6 +3346,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly accessGrants: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AssessmentAccessGrant';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['assessmentId'];
+                };
+              };
               readonly attempts: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -3182,6 +3427,7 @@ type ContractBase = Omit<
               readonly table: 'assessment';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly accessType: { readonly column: 'accessType' };
                 readonly companyId: { readonly column: 'companyId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly createdById: { readonly column: 'createdById' };
@@ -3198,6 +3444,108 @@ type ContractBase = Omit<
                 readonly status: { readonly column: 'status' };
                 readonly title: { readonly column: 'title' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly AssessmentAccessGrant: {
+            readonly fields: {
+              readonly assessmentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly grantedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly paymentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly revokedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly assessment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Assessment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['assessmentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly payment: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['paymentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'assessmentAccessGrant';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly assessmentId: { readonly column: 'assessmentId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly grantedAt: { readonly column: 'grantedAt' };
+                readonly id: { readonly column: 'id' };
+                readonly paymentId: { readonly column: 'paymentId' };
+                readonly revokedAt: { readonly column: 'revokedAt' };
+                readonly status: { readonly column: 'status' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
@@ -3913,6 +4261,18 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly accessGrant: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AssessmentAccessGrant';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['paymentId'];
+                };
+              };
               readonly assessment: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4421,6 +4781,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly accessGrants: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AssessmentAccessGrant';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
               readonly assessmentsCreated: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4565,6 +4936,20 @@ type ContractBase = Omit<
           };
         };
         readonly enum: {
+          readonly AccessGrantStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'ACTIVE'; readonly value: 'ACTIVE' },
+              { readonly name: 'REVOKED'; readonly value: 'REVOKED' },
+            ];
+          };
+          readonly AssessmentAccessType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PUBLIC'; readonly value: 'PUBLIC' },
+              { readonly name: 'INVITATION'; readonly value: 'INVITATION' },
+            ];
+          };
           readonly AssessmentStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -4679,6 +5064,15 @@ type ContractBase = Omit<
             readonly column: 'updatedAt';
             readonly namespace: 'public';
             readonly table: 'assessment';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly onUpdate: { readonly id: 'timestampNow'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly column: 'updatedAt';
+            readonly namespace: 'public';
+            readonly table: 'assessmentAccessGrant';
           };
         },
         {

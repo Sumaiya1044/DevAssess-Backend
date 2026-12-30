@@ -45,19 +45,24 @@ const updateMyProfile = async (
   return safeUser;
 };
 
-const getAllUsersForAdmin = async () => {
+const getAllUsersForAdmin = async (isDemo = false) => {
   const users = await db.orm.public.User
     .where({ deletedAt: null })
     .all();
 
-  return users.map(({ passwordHash: _password, ...safeUser }) => safeUser);
+  const visibleUsers = isDemo ? users.filter((user) => [process.env.DEMO_ADMIN_EMAIL, process.env.DEMO_COMPANY_EMAIL, process.env.DEMO_CANDIDATE_EMAIL].includes(user.email)) : users;
+
+  return visibleUsers.map(({ passwordHash: _password, ...safeUser }) => safeUser);
 };
 
 
 const updateUserRoleForAdmin = async (
   userId: number,
   role: "ADMIN" | "COMPANY" | "CANDIDATE",
+  isDemo = false,
 ) => {
+  if (isDemo) throw new AppError(403, "Demo admin cannot change user roles");
+
   const user = await db.orm.public.User
     .where({ id: userId })
     .first();

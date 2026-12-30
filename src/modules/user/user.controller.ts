@@ -32,7 +32,7 @@ const updateMyProfile = catchAsync(async (req: AuthenticatedRequest, res: Respon
 
 const getAllUsersForAdmin = catchAsync(
   async (req: AuthenticatedRequest, res: Response) => {
-    const result = await UserServices.getAllUsersForAdmin();
+    const result = await UserServices.getAllUsersForAdmin(req.user!.isDemo);
 
     return sendResponse(res, {
       statusCode: 200,
@@ -48,6 +48,7 @@ const updateUserRoleForAdmin = catchAsync(
     const result = await UserServices.updateUserRoleForAdmin(
       Number(req.params.id),
       req.body.role,
+      req.user!.isDemo,
     );
 
     await createAuditLog({

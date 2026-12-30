@@ -1,5 +1,6 @@
 import { Router } from "express";
 import auth from "../middleware/auth.js";
+import blockDemoAdmin from "../middleware/blockDemoAdmin.js";
 import authorize from "../middleware/authorize.js";
 import validateRequest from "../middleware/validateRequest.js";
 import { InvitationControllers } from "../modules/invitation/invitation.controller.js";
@@ -11,6 +12,7 @@ router.post(
   "/",
   auth,
   authorize("ADMIN", "COMPANY"),
+  blockDemoAdmin,
   validateRequest(InvitationValidations.createInvitationSchema),
   InvitationControllers.createInvitation,
 );

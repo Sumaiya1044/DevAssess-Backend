@@ -1,4 +1,3 @@
-
 import { NextFunction, Request, Response } from "express";
 import jwt, { JwtPayload } from "jsonwebtoken";
 
@@ -8,6 +7,7 @@ export interface AuthUser {
   id: number;
   name: string;
   role: UserRole;
+  isDemo: boolean;
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -22,15 +22,7 @@ const auth = (
   try {
     const authorization = req.headers.authorization;
 
-    if (!authorization) {
-      return res.status(401).json({
-        success: false,
-        message: "Authorization header is required",
-        errors: [],
-      });
-    }
-
-    if (!authorization.startsWith("Bearer ")) {
+    if (!authorization || !authorization.startsWith("Bearer ")) {
       return res.status(401).json({
         success: false,
         message: "Bearer token is required",
@@ -39,23 +31,12 @@ const auth = (
     }
 
     const token = authorization.slice(7).trim();
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "Bearer token is required",
-        errors: [],
-      });
-    }
-
     const secret = process.env.JWT_ACCESS_SECRET;
 
-    if (!secret) {
-      console.error("JWT_ACCESS_SECRET is not configured");
-
-      return res.status(500).json({
+    if (!token || !secret) {
+      return res.status(401).json({
         success: false,
-        message: "Authentication configuration error",
+        message: "Invalid authentication configuration or token",
         errors: [],
       });
     }
@@ -84,22 +65,18 @@ const auth = (
       id: payload.id as number,
       name: payload.name as string,
       role: payload.role as UserRole,
+      isDemo: payload.isDemo === true,
     };
 
     next();
   } catch (error) {
-    if (error instanceof jwt.TokenExpiredError) {
+    if (
+      error instanceof jwt.TokenExpiredError ||
+      error instanceof jwt.JsonWebTokenError
+    ) {
       return res.status(401).json({
         success: false,
-        message: "JWT token has expired. Please login again.",
-        errors: [],
-      });
-    }
-
-    if (error instanceof jwt.JsonWebTokenError) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid JWT token",
+        message: "Invalid or expired JWT token",
         errors: [],
       });
     }

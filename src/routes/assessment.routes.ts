@@ -1,5 +1,6 @@
 import { Router } from "express";
 import auth from "../middleware/auth.js";
+import blockDemoAdmin from "../middleware/blockDemoAdmin.js";
 import authorize from "../middleware/authorize.js";
 import validateRequest from "../middleware/validateRequest.js";
 import { AssessmentControllers } from "../modules/assessment/assessment.controller.js";
@@ -19,6 +20,7 @@ router.post(
   "/:id/problems",
   auth,
   authorize("ADMIN", "COMPANY"),
+  blockDemoAdmin,
   validateRequest(AssessmentProblemValidations.addProblemToAssessmentSchema),
   AssessmentProblemControllers.addProblemToAssessment,
 );
@@ -27,6 +29,7 @@ router.get(
   "/:id/problems",
   auth,
   authorize("ADMIN", "COMPANY"),
+  blockDemoAdmin,
   validateRequest(AssessmentValidations.assessmentIdSchema),
   AssessmentProblemControllers.getAssessmentProblems,
 );
@@ -43,6 +46,7 @@ router.post(
   "/",
   auth,
   authorize("ADMIN", "COMPANY"),
+  blockDemoAdmin,
   validateRequest(AssessmentValidations.createAssessmentSchema),
   AssessmentControllers.createAssessment,
 );
@@ -70,6 +74,7 @@ router.post(
   "/:id/publish",
   auth,
   authorize("ADMIN", "COMPANY"),
+  blockDemoAdmin,
   validateRequest(AssessmentValidations.assessmentIdSchema),
   AssessmentControllers.publishAssessment,
 );
@@ -78,6 +83,7 @@ router.patch(
   "/:id",
   auth,
   authorize("ADMIN", "COMPANY"),
+  blockDemoAdmin,
   validateRequest(AssessmentValidations.updateAssessmentSchema),
   AssessmentControllers.updateAssessment,
 );
@@ -86,6 +92,7 @@ router.delete(
   "/:id",
   auth,
   authorize("ADMIN", "COMPANY"),
+  blockDemoAdmin,
   validateRequest(AssessmentValidations.assessmentIdSchema),
   AssessmentControllers.deleteAssessment,
 );

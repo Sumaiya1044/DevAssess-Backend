@@ -161,6 +161,10 @@ export const bkashCallback = async (
   req: Request,
   res: Response,
 ) => {
+  const frontendURL = (
+    process.env.FRONTEND_URL || "http://localhost:3000"
+  ).replace(/\/$/, "");
+
   try {
     const paymentID = req.query.paymentID;
     const status = req.query.status;
@@ -169,45 +173,44 @@ export const bkashCallback = async (
       typeof paymentID !== "string" ||
       typeof status !== "string"
     ) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid bKash callback parameters",
-        errors: [],
-      });
+      return res.redirect(
+        `${frontendURL}/candidate/payment-result?status=error`,
+      );
     }
 
     const callbackStatus = status.toLowerCase();
 
-    if (callbackStatus === "failure" || callbackStatus === "cancel") {
-      // Do not trust an unsigned callback to change payment status.
-      return res.status(200).json({
-        success: true,
-        message: "Payment was not completed",
-      });
+    if (!["success", "failure", "cancel"].includes(callbackStatus)) {
+      return res.redirect(
+        `${frontendURL}/candidate/payment-result?status=error`,
+      );
     }
 
-    if (callbackStatus !== "success") {
-      return res.status(400).json({
-        success: false,
-        message: "Unknown bKash callback status",
-        errors: [],
-      });
-    }
+    const payment = await handleBkashCallback(
+      paymentID,
+      callbackStatus as "success" | "failure" | "cancel",
+    );
 
-    const payment = await handleBkashCallback(paymentID);
+    const resultStatus =
+      payment?.status === "PAID"
+        ? "success"
+        : payment?.status === "CANCELLED"
+          ? "cancel"
+          : payment?.status === "FAILED"
+            ? "failure"
+            : "pending";
 
-    return res.status(200).json({
-      success: payment?.status === "PAID",
-      message: payment?.status === "PAID"
-        ? "bKash payment verified successfully"
-        : "Payment verification is pending",
-      data: payment,
-    });
+    return res.redirect(
+      `${frontendURL}/candidate/payment-result?status=${resultStatus}&paymentId=${payment?.id ?? ""}`,
+    );
   } catch (error: unknown) {
-    return res.status(400).json({
-      success: false,
-      message: "bKash callback verification failed",
-      errors: [axiosErrorMessage(error)],
-    });
+    console.error(
+      "bKash callback error:",
+      axiosErrorMessage(error),
+    );
+
+    return res.redirect(
+      `${frontendURL}/candidate/payment-result?status=error`,
+    );
   }
 };
