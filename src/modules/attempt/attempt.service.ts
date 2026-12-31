@@ -120,6 +120,40 @@ const startAttempt = async (
   }
 
   return db.transaction(async (tx) => {
+    // Allow only one free assessment per candidate
+    if (Number(assessment.price) <= 0) {
+      const candidateAttempts = await tx.orm.public.Attempt
+        .where({ candidateId })
+        .all();
+
+      candidateAttempts.sort(
+        (a, b) => new Date(a.startedAt ?? a.createdAt).getTime() - new Date(b.startedAt ?? b.createdAt).getTime(),
+      );
+
+      let usedFreeAssessmentId: number | null = null;
+
+      for (const candidateAttempt of candidateAttempts) {
+        const previousAssessment = await tx.orm.public.Assessment
+          .where({ id: candidateAttempt.assessmentId })
+          .first();
+
+        if (previousAssessment && Number(previousAssessment.price) <= 0) {
+          usedFreeAssessmentId = candidateAttempt.assessmentId;
+          break;
+        }
+      }
+
+      if (
+        usedFreeAssessmentId !== null &&
+        usedFreeAssessmentId !== payload.assessmentId
+      ) {
+        throw new AppError(
+          403,
+          "Your free assessment trial has already been used. Please pay to access another assessment.",
+        );
+      }
+    }
+
     const attempts = await tx.orm.public.Attempt
       .where({
         assessmentId: payload.assessmentId,
@@ -243,6 +277,20 @@ const getMyResults = async (candidateId: number) => {
   const attempts = await db.orm.public.Attempt
     .where({ candidateId })
     .all();
+
+  const now = Date.now();
+
+  for (const attempt of attempts) {
+    if (
+      attempt.status === "IN_PROGRESS" &&
+      attempt.expiresAt !== null &&
+      new Date(attempt.expiresAt).getTime() <= now
+    ) {
+      await db.orm.public.Attempt
+        .where({ id: attempt.id })
+        .update({ status: "EXPIRED" });
+    }
+  }
 
   const results = [];
 
